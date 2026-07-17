@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="description" content="CHRONOS — an adaptive study-science coach that rebuilds your timetable around how you actually learn.">
+<meta name="theme-color" content="#12142A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2312142A'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23E8A33D' stroke-width='2.2'/%3E%3Ccircle cx='16' cy='9.4' r='1.8' fill='%23E8A33D'/%3E%3C/svg%3E">
+<title>CHRONOS — Study-Science Operating System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* ---- primitives (kept from brand v1, extended) ---- */
+    --ink-900:#12142A;
+    --ink-800:#1B1E3A;
+    --ink-700:#272B4E;
+    --dawn-100:#F5F7FC;
+    --dawn-200:#EEF1F9;
+    --dawn-card:#FFFFFF;
+    --gold-500:#E8A33D;
+    --gold-100:#FBEBD2;
+    --gold-ink:#8A5A16;
+    --teal-500:#2E8F79;
+    --teal-100:#DCEEE9;
+    --teal-ink:#1B5C4D;
+    --coral-500:#E2593F;
+    --coral-100:#FBE1DA;
+    --coral-ink:#9A3A26;
+    --slate-500:#5B6584;
+    --slate-300:#AEB6CC;
+    --line:#E3E7F2;
+
+    /* ---- semantic ---- */
+    --bg-app:var(--dawn-100);
+    --bg-shell:var(--ink-900);
+    --bg-card:var(--dawn-card);
+    --text-primary:var(--ink-900);
+    --text-muted:var(--slate-500);
+    --text-onshell:var(--dawn-100);
+    --text-onshell-muted:var(--slate-300);
+    --border:var(--line);
+
+    --font-display:'Fraunces', serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+
+    --r-sm:8px;
+    --r-md:12px;
+    --r-lg:16px;
+    --r-pill:999px;
+
+    --ease-out:cubic-bezier(.25,1,.5,1);
+    --shadow-float:0 16px 36px rgba(18,20,42,.18);
+    --shadow-lift:0 6px 18px rgba(18,20,42,.10);
+
+    --z-sticky:20;
+    --z-overlay:30;
+    --z-panel:31;
+    --z-toast:50;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg-app);
+    color:var(--text-primary);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;cursor:pointer;}
+  h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;}
+  p{text-wrap:pretty;}
+  ::selection{background:var(--gold-100);}
+  :focus-visible{outline:2px solid var(--ink-900);outline-offset:2px;}
+
+  .app{
+    display:grid;
+    grid-template-columns:236px 1fr;
+    min-height:100vh;
+  }
+
+  /* ================= SHELL / NAV ================= */
+  .shell{
+    background:var(--bg-shell);
+    color:var(--text-onshell);
+    padding:28px 20px;
+    display:flex;
+    flex-direction:column;
+    position:sticky;
+    top:0;
+    height:100vh;
+    z-index:var(--z-sticky);
+  }
+  .brand-row{display:flex;align-items:center;gap:8px;margin:0 0 2px 2px;}
+  .brand-mark{flex:0 0 auto;}
+  .wordmark{
+    font-family:var(--font-display);
+    font-style:italic;
+    font-weight:500;
+    font-size:25px;
+    letter-spacing:0.2px;
+    margin:0;
+  }
+  .wordmark span{color:var(--gold-500);font-style:normal;}
+  .tagline{
+    font-size:11px;
+    color:var(--text-onshell-muted);
+    margin:0 0 30px 4px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+  }
+  nav.primary{display:flex;flex-direction:column;gap:3px;}
+  .nav-item{
+    display:flex;align-items:center;gap:11px;
+    background:transparent;border:none;
+    color:var(--text-onshell-muted);
+    padding:10px 12px;border-radius:var(--r-sm);
+    font-size:14px;font-weight:500;text-align:left;
+    transition:background .15s var(--ease-out), color .15s var(--ease-out);
+  }
+  .nav-item svg{flex:0 0 auto;opacity:.9;}
+  .nav-item:hover{background:var(--ink-700);color:var(--dawn-100);}
+  .nav-item.active{background:var(--ink-700);color:var(--dawn-100);}
+
+  .shell-foot{
+    margin-top:auto;
+    padding-top:18px;
+    border-top:1px solid var(--ink-700);
+  }
+  .wave-mini{width:100%;height:26px;margin:2px 0 12px;opacity:.9;}
+  .clock-card{font-size:11.5px;color:var(--text-onshell-muted);line-height:1.8;}
+  .clock-card b{color:var(--dawn-100);font-weight:600;}
+  .chrono-line{display:flex;align-items:center;gap:6px;margin:0;}
+  .chrono-line svg{flex:0 0 auto;color:var(--gold-500);}
+  .clock-card .peak-line{margin:2px 0 0 22px;}
+
+  /* ================= MAIN / SCREEN CHROME ================= */
+  main{padding:36px 44px 64px;max-width:1180px;}
+  .screen{display:none;}
+  .screen.active{display:block;animation:fade .25s var(--ease-out);}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+  h1.screen-title{font-weight:500;font-size:32px;letter-spacing:-0.01em;margin:0 0 6px;}
+  p.screen-sub{color:var(--text-muted);font-size:15px;line-height:1.6;margin:0 0 30px;max-width:560px;}
+  .meta-row{
+    display:flex;align-items:center;gap:6px;
+    font-family:var(--font-mono);font-size:12px;color:var(--text-muted);
+    margin:0 0 4px;
+  }
+  .meta-row svg{flex:0 0 auto;}
+  .pill-tag{
+    display:inline-flex;align-items:center;
+    background:var(--dawn-200);color:var(--text-muted);
+    font-size:11.5px;font-weight:600;padding:5px 12px;border-radius:var(--r-pill);
+    margin-left:10px;vertical-align:middle;
+  }
+
+  /* ================= BUTTONS / CHIPS ================= */
+  .btn-primary{
+    background:var(--ink-900);color:var(--dawn-100);
+    border:none;padding:12px 22px;border-radius:var(--r-pill);
+    font-size:14px;font-weight:600;letter-spacing:.01em;
+    transition:background .15s var(--ease-out);
+  }
+  .btn-primary:disabled{opacity:.35;cursor:not-allowed;}
+  .btn-primary:not(:disabled):hover{background:var(--ink-700);}
+  .btn-ghost{
+    background:transparent;border:1px solid var(--border);
+    padding:11px 18px;border-radius:var(--r-pill);font-size:13.5px;font-weight:600;color:var(--text-primary);
+    transition:border-color .15s var(--ease-out);
+  }
+  .btn-ghost:hover{border-color:var(--ink-900);}
+  .chip{
+    border:1px solid var(--border);
+    background:var(--bg-card);
+    padding:8px 14px;border-radius:var(--r-pill);
+    font-size:13.5px;font-weight:500;color:var(--text-primary);
+    transition:border-color .15s var(--ease-out), background .15s var(--ease-out);
+  }
+  .chip:hover{border-color:var(--ink-900);}
+  .chip.picked{background:var(--ink-900);color:var(--dawn-100);border-color:var(--ink-900);}
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+  .cta-row{margin-top:18px;display:flex;justify-content:flex-end;}
+
+  /* ================= AUTH / ACCOUNT GATE ================= */
+  .auth-screen{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 18% 15%, var(--ink-700), var(--ink-900) 62%);
+    padding:24px;
+  }
+  .auth-card{
+    background:var(--bg-card);border-radius:var(--r-lg);
+    padding:36px 34px 30px;width:420px;max-width:100%;
+    box-shadow:var(--shadow-float);
+  }
+  .auth-tagline{font-size:11px;color:var(--text-muted);margin:0 0 22px 4px;letter-spacing:.04em;text-transform:uppercase;}
+  .auth-tabs{display:flex;gap:4px;background:var(--dawn-200);padding:4px;border-radius:var(--r-pill);margin-bottom:22px;}
+  .auth-tab{flex:1;background:transparent;border:none;padding:9px 0;border-radius:var(--r-pill);font-size:13px;font-weight:600;color:var(--text-muted);transition:background .15s var(--ease-out), color .15s var(--ease-out);}
+  .auth-tab.active{background:var(--ink-900);color:var(--dawn-100);}
+  .auth-title{font-size:22px;font-weight:500;margin:0 0 6px;}
+  .auth-sub{font-size:13px;color:var(--text-muted);line-height:1.6;margin:0 0 22px;}
+  .auth-field{margin-bottom:14px;}
+  .auth-field label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;}
+  .auth-field input{
+    width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-sm);
+    font-family:var(--font-body);font-size:14px;background:var(--dawn-100);color:var(--text-primary);
+  }
+  .auth-field input:focus-visible{outline:2px solid var(--ink-900);outline-offset:1px;}
+  .auth-error{font-size:12.5px;color:var(--coral-ink);background:var(--coral-100);padding:9px 12px;border-radius:var(--r-sm);margin:0 0 14px;}
+  .auth-switch{font-size:12.5px;color:var(--text-muted);text-align:center;margin:18px 0 0;}
+  .auth-switch a{color:var(--ink-900);font-weight:600;text-decoration:none;}
+  .auth-switch a:hover{text-decoration:underline;}
+  .auth-logout{
+    margin-top:10px;background:transparent;border:none;padding:0;
+    color:var(--text-onshell-muted);font-size:11px;text-decoration:underline;
+  }
+  .auth-logout:hover{color:var(--dawn-100);}
+
+  /* ================= ONBOARDING ================= */
+  .onboard-grid{display:grid;grid-template-columns:1.1fr 0.9fr;gap:24px;align-items:start;}
+  .chat-panel{
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);
+    padding:20px 22px 20px;min-height:480px;display:flex;flex-direction:column;
+  }
+  .chat-progress{
+    display:flex;align-items:center;justify-content:space-between;
+    padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--border);
+  }
+  .step-label{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);}
+  .step-dots{display:flex;gap:5px;}
+  .step-dots .dot{width:6px;height:6px;border-radius:50%;background:var(--dawn-200);border:1px solid var(--border);transition:background .2s var(--ease-out), border-color .2s var(--ease-out);}
+  .step-dots .dot.done{background:var(--gold-500);border-color:var(--gold-500);}
+
+  .chat-log{flex:1;display:flex;flex-direction:column;gap:12px;overflow-y:auto;max-height:400px;padding-right:4px;}
+  .bubble-row{display:flex;align-items:flex-end;gap:8px;}
+  .bubble-row.bot{align-self:flex-start;}
+  .bot-avatar{
+    flex:0 0 auto;width:22px;height:22px;border-radius:50%;
+    background:var(--ink-900);display:flex;align-items:center;justify-content:center;
+    margin-bottom:2px;
+  }
+  .bot-avatar span{width:6px;height:6px;border-radius:50%;background:var(--gold-500);}
+  .bubble{max-width:82%;padding:11px 15px;border-radius:14px;font-size:14.5px;line-height:1.5;}
+  .bubble.bot{background:var(--dawn-200);border-bottom-left-radius:4px;}
+  .bubble.user{background:var(--ink-900);color:var(--dawn-100);border-bottom-right-radius:4px;align-self:flex-end;margin-left:auto;}
+  .bubble.typing{display:flex;gap:4px;padding:14px 16px;align-items:center;}
+  .bubble.typing .dot{width:6px;height:6px;border-radius:50%;background:var(--slate-300);animation:typing-bounce 1s var(--ease-out) infinite;}
+  .bubble.typing .dot:nth-child(2){animation-delay:.15s;}
+  .bubble.typing .dot:nth-child(3){animation-delay:.3s;}
+  @keyframes typing-bounce{0%,60%,100%{transform:translateY(0);opacity:.5;}30%{transform:translateY(-4px);opacity:1;}}
+
+  .profile-card{
+    background:var(--ink-900);color:var(--dawn-100);border-radius:var(--r-lg);
+    box-shadow:var(--shadow-lift);
+    padding:26px;min-height:480px;display:flex;flex-direction:column;gap:17px;
+  }
+  .profile-card h3{font-weight:500;font-size:19px;}
+  .profile-card .sub{font-size:12.5px;color:var(--text-onshell-muted);margin-top:-11px;}
+  .profile-field{border-top:1px solid var(--ink-700);padding-top:13px;}
+  .profile-field .label{font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold-500);margin-bottom:6px;}
+  .profile-field .value{font-size:14.5px;line-height:1.5;min-height:20px;color:var(--slate-300);}
+  .profile-field .value.filled{color:var(--dawn-100);font-weight:500;}
+
+  /* ================= TODAY / TIMETABLE ================= */
+  .today-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--teal-100);color:var(--teal-ink);
+    font-size:12px;font-weight:600;padding:5px 11px;border-radius:var(--r-pill);
+  }
+  .badge.gold{background:var(--gold-100);color:var(--gold-ink);}
+
+  .wave-wrap{
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);
+    padding:10px 0 0;overflow:hidden;margin-bottom:20px;
+  }
+  .wave-chart{position:relative;}
+  .wave-svg{display:block;width:100%;height:108px;}
+  .now-marker{position:absolute;top:0;height:108px;border-left:1.5px dashed rgba(18,20,42,.3);}
+  .now-marker .now-dot{position:absolute;top:80px;left:-3.5px;width:7px;height:7px;border-radius:50%;background:var(--ink-900);}
+  .now-marker .now-label{position:absolute;top:-1px;left:7px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);white-space:nowrap;}
+  .hour-axis{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10.5px;color:var(--slate-300);padding:0 28px 12px;margin-top:-6px;}
+  .blocks-row{display:flex;gap:12px;padding:0 28px 24px;overflow-x:auto;scroll-snap-type:x proximity;}
+
+  .block{
+    all:unset;box-sizing:border-box;cursor:pointer;
+    flex:0 0 176px;scroll-snap-align:start;
+    background:var(--bg-card);border:1px solid var(--border);border-top:2px solid var(--slate-300);
+    border-radius:var(--r-md);
+    padding:12px 14px 13px;position:relative;
+    transition:transform .18s var(--ease-out), box-shadow .18s var(--ease-out), opacity .5s var(--ease-out);
+  }
+  .block:hover{transform:translateY(-3px);box-shadow:var(--shadow-lift);}
+  .block.energy-high{border-top-color:var(--gold-500);}
+  .block.energy-med{border-top-color:var(--teal-500);}
+  .block.energy-low{border-top-color:var(--slate-300);}
+  .block-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--text-muted);}
+  .method-glyph{display:flex;}
+  .energy-tag{font-family:var(--font-mono);font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);}
+  .block .time{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);}
+  .block .subject{font-size:14.5px;font-weight:600;margin:4px 0 3px;}
+  .block .method{font-size:12px;color:var(--text-muted);}
+  .block.recalculating{animation:pulse-load .7s var(--ease-out) infinite;}
+  @keyframes pulse-load{0%,100%{opacity:1;}50%{opacity:.4;}}
+  .adjusted-tag{
+    position:absolute;top:-9px;right:10px;
+    display:inline-flex;align-items:center;gap:5px;
+    background:var(--coral-100);color:var(--coral-ink);
+    font-size:9.5px;font-weight:700;letter-spacing:.02em;
+    padding:3px 9px 3px 7px;border-radius:var(--r-pill);
+    opacity:0;transform:translateY(-4px);transition:all .2s var(--ease-out);
+  }
+  .adjusted-tag .dot{width:5px;height:5px;border-radius:50%;background:var(--coral-500);}
+  .block.just-adjusted .adjusted-tag{opacity:1;transform:none;}
+  .block.just-adjusted{border-top-color:var(--coral-500);animation:adjust-glow 1s var(--ease-out) 1;}
+  @keyframes adjust-glow{0%{box-shadow:0 0 0 0 rgba(226,89,63,.4);}100%{box-shadow:0 0 0 12px rgba(226,89,63,0);}}
+  .done-tag{
+    position:absolute;top:-9px;left:10px;
+    display:inline-flex;align-items:center;
+    background:var(--teal-100);color:var(--teal-ink);
+    font-size:9.5px;font-weight:700;letter-spacing:.02em;
+    padding:3px 9px;border-radius:var(--r-pill);
+  }
+  .block.block-done{border-top-color:var(--teal-500);opacity:.72;}
+
+  .demo-controls{
+    border:1.5px dashed var(--slate-300);border-radius:var(--r-md);
+    padding:13px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .demo-tag{font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);}
+
+  /* ================= WHY DRAWER ================= */
+  .drawer-overlay{
+    position:fixed;inset:0;background:rgba(18,20,42,0.28);
+    opacity:0;pointer-events:none;transition:opacity .2s var(--ease-out);z-index:var(--z-overlay);
+  }
+  .drawer-overlay.open{opacity:1;pointer-events:auto;}
+  .why-drawer{
+    position:fixed;top:0;right:0;height:100vh;width:380px;max-width:90vw;
+    background:var(--bg-card);box-shadow:var(--shadow-float);
+    transform:translateX(100%);transition:transform .28s var(--ease-out);
+    z-index:var(--z-panel);padding:28px 26px;overflow-y:auto;
+  }
+  .why-drawer.open{transform:none;}
+  .why-close{background:none;border:none;font-size:14px;color:var(--text-muted);padding:6px 0;margin-bottom:16px;}
+  .why-head{display:flex;align-items:center;gap:10px;margin-bottom:2px;}
+  .why-icon{width:36px;height:36px;border-radius:var(--r-sm);background:var(--dawn-200);display:flex;align-items:center;justify-content:center;color:var(--ink-900);flex:0 0 auto;}
+  .why-tag{font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--teal-ink);margin:0 0 3px;}
+  .why-drawer h2{font-weight:500;font-size:22px;margin:0 0 4px;}
+  .why-drawer .why-time{font-family:var(--font-mono);font-size:12.5px;color:var(--text-muted);margin:0 0 20px;}
+  .why-block{background:var(--dawn-200);border-radius:var(--r-md);padding:15px 17px;margin-bottom:12px;}
+  .why-block .k{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:0 0 6px;}
+  .why-block .v{font-size:14.5px;line-height:1.55;margin:0;}
+  .kb-source{font-size:12px;color:var(--text-muted);margin-top:18px;padding-top:15px;border-top:1px solid var(--border);}
+
+  /* ================= TOAST / MODAL ================= */
+  .toast{
+    position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink-900);color:var(--dawn-100);padding:13px 22px;border-radius:var(--r-pill);
+    font-size:13.5px;font-weight:500;box-shadow:var(--shadow-float);
+    opacity:0;pointer-events:none;transition:all .26s var(--ease-out);z-index:var(--z-toast);display:flex;align-items:center;gap:9px;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast .dot{width:7px;height:7px;border-radius:50%;background:var(--gold-500);flex:0 0 auto;}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(18,20,42,0.4);display:none;align-items:center;justify-content:center;z-index:var(--z-overlay);}
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:var(--bg-card);border-radius:var(--r-lg);padding:26px 26px 22px;
+    width:400px;max-width:90vw;box-shadow:var(--shadow-float);
+    transform:scale(.96);opacity:0;transition:transform .2s var(--ease-out), opacity .2s var(--ease-out);
+  }
+  .modal-overlay.open .modal{transform:none;opacity:1;}
+  .modal h3{font-weight:500;font-size:19px;margin:0 0 4px;}
+  .modal p{font-size:13.5px;color:var(--text-muted);margin:0 0 16px;}
+
+  /* ================= METHODS / KNOWLEDGE BASE ================= */
+  .cluster-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;}
+  .cluster{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px 20px 8px;}
+  .cluster-name{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:0 0 14px;}
+  .method-row{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--border);}
+  .cluster .method-row:first-of-type{border-top:none;padding-top:0;}
+  .method-icon{flex:0 0 auto;width:32px;height:32px;border-radius:var(--r-sm);background:var(--dawn-200);color:var(--ink-900);display:flex;align-items:center;justify-content:center;}
+  .method-text{flex:1;min-width:0;}
+  .method-name{font-size:14px;font-weight:600;margin:0 0 3px;}
+  .method-blurb{font-size:12.5px;color:var(--text-muted);line-height:1.5;margin:0;}
+  .method-match{display:none;flex:0 0 auto;align-self:flex-start;font-size:10.5px;font-weight:600;color:var(--teal-ink);background:var(--teal-100);padding:3px 9px;border-radius:var(--r-pill);white-space:nowrap;}
+  .method-row.matched{background:linear-gradient(90deg, var(--teal-100) 0%, transparent 6%);}
+  .method-row.matched .method-icon{background:var(--teal-100);color:var(--teal-ink);}
+  .method-row.matched .method-match{display:inline-flex;}
+
+  /* ================= RETRO ================= */
+  .retro-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:22px;}
+  .card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:24px;}
+  .card h3{font-weight:500;font-size:18px;margin:0 0 4px;}
+  .card .hint{font-size:12px;color:var(--text-muted);margin:0 0 18px;}
+  .conf-row{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+  .conf-label{width:88px;font-size:13px;font-weight:600;flex:0 0 auto;}
+  .conf-bars{display:flex;gap:5px;flex:1;}
+  .conf-bar{flex:1;height:26px;border-radius:6px;background:var(--dawn-200);position:relative;overflow:hidden;}
+  .conf-bar .fill{position:absolute;bottom:0;left:0;right:0;background:var(--teal-500);transition:height .25s var(--ease-out);}
+  .conf-bar.low .fill{background:var(--slate-300);}
+  .conf-bar.mid .fill{background:var(--gold-500);}
+  .conf-bar.today{cursor:pointer;border:1.5px dashed var(--slate-300);background:transparent;}
+  .conf-bar.today:hover{border-color:var(--ink-900);}
+  .retro-copy{font-size:14.5px;line-height:1.7;color:var(--text-primary);margin:0;}
+  .retro-copy b{font-weight:600;}
+  .try-next{
+    margin-top:16px;display:inline-flex;align-items:center;gap:8px;
+    background:var(--gold-100);color:var(--gold-ink);padding:9px 16px;border-radius:var(--r-pill);font-size:13px;font-weight:600;
+  }
+
+  /* ================= CHRONOS THINKING OVERLAY ================= */
+  .thinking-overlay{
+    position:fixed;inset:0;background:rgba(18,20,42,0.5);
+    display:none;align-items:center;justify-content:center;z-index:60;
+  }
+  .thinking-overlay.open{display:flex;}
+  .thinking-card{
+    background:var(--ink-900);color:var(--dawn-100);border-radius:var(--r-lg);
+    box-shadow:var(--shadow-float);width:380px;max-width:90vw;
+    padding:28px 26px 24px;
+  }
+  .thinking-title{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold-500);margin:0 0 18px;}
+  .thinking-steps{display:flex;flex-direction:column;gap:13px;}
+  .thinking-step{display:flex;align-items:center;gap:11px;font-size:14px;color:var(--text-onshell-muted);opacity:.4;transition:opacity .25s var(--ease-out), color .25s var(--ease-out);}
+  .thinking-step.active{opacity:1;color:var(--dawn-100);}
+  .thinking-step.done{opacity:.85;color:var(--dawn-100);}
+  .thinking-step .glyph{flex:0 0 auto;width:20px;text-align:center;font-size:15px;}
+  .thinking-step .spinner{
+    flex:0 0 auto;width:13px;height:13px;border-radius:50%;
+    border:2px solid var(--ink-700);border-top-color:var(--gold-500);
+    animation:thinking-spin .7s linear infinite;display:none;
+  }
+  .thinking-step.active .spinner{display:inline-block;}
+  .thinking-step.active .glyph, .thinking-step.done .glyph{display:none;}
+  .thinking-step:not(.active):not(.done) .spinner{display:none;}
+  @keyframes thinking-spin{to{transform:rotate(360deg);}}
+
+  /* ================= COACH NOTE ================= */
+  .coach-note{
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--ink-900);color:var(--dawn-100);border-radius:var(--r-lg);
+    padding:16px 18px;margin-bottom:18px;
+    opacity:0;transform:translateY(-6px);transition:all .3s var(--ease-out);
+    max-height:0;overflow:hidden;padding-top:0;padding-bottom:0;margin-bottom:0;
+  }
+  .coach-note.show{opacity:1;transform:none;max-height:220px;padding:16px 18px;margin-bottom:18px;}
+  .coach-note .coach-avatar{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--gold-500);display:flex;align-items:center;justify-content:center;margin-top:1px;}
+  .coach-note .coach-avatar span{width:7px;height:7px;border-radius:50%;background:var(--ink-900);}
+  .coach-note p{margin:0;font-size:14px;line-height:1.55;}
+  .coach-note .coach-label{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--gold-500);margin:0 0 4px;display:block;}
+
+  /* ================= DASHBOARD BRIEF ================= */
+  .brief-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+  .brief-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 18px;}
+  .brief-label{font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:0 0 8px;}
+  .brief-value{font-size:22px;font-weight:600;font-family:var(--font-display);margin:0 0 2px;}
+  .brief-sub{font-size:12px;color:var(--text-muted);margin:0;}
+  .focus-ring-wrap{display:flex;align-items:center;gap:12px;}
+  .focus-ring-wrap svg{flex:0 0 auto;}
+  .brief-changes-list{display:flex;flex-direction:column;gap:6px;}
+  .brief-changes-list .change-item{font-size:12px;color:var(--text-muted);display:flex;gap:6px;}
+  .brief-changes-list .change-item .dot{flex:0 0 auto;width:5px;height:5px;border-radius:50%;background:var(--coral-500);margin-top:6px;}
+  .blocks-row.fading{opacity:.15;pointer-events:none;transition:opacity .25s var(--ease-out);}
+
+  /* ================= ADAPTATION TRAIL ================= */
+  .adapt-trail{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;}
+  .adapt-trail.empty{display:none;}
+  .adapt-card{
+    display:flex;align-items:center;gap:8px;
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-pill);
+    padding:8px 15px 8px 10px;font-size:12.5px;font-weight:500;color:var(--text-primary);
+    opacity:0;transform:translateY(4px);animation:adapt-in .3s var(--ease-out) forwards;
+  }
+  .adapt-card .glyph{font-size:14px;}
+  @keyframes adapt-in{to{opacity:1;transform:none;}}
+
+  /* ================= LEARNING DNA ================= */
+  .dna-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:24px;margin-bottom:22px;}
+  .dna-card h3{font-weight:500;font-size:18px;margin:0 0 3px;}
+  .dna-card .hint{font-size:12px;color:var(--text-muted);margin:0 0 18px;}
+  .dna-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;}
+  .dna-item .label{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:0 0 5px;}
+  .dna-item .value{font-size:14.5px;font-weight:600;line-height:1.4;}
+  .dna-item .value.risk-high{color:var(--coral-ink);}
+  .dna-item .value.risk-medium{color:var(--gold-ink);}
+  .dna-item .value.risk-low{color:var(--teal-ink);}
+  .dna-item .value.muted{color:var(--slate-500);font-weight:500;}
+
+  /* ================= AI TIMELINE ================= */
+  .timeline-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:24px;margin-top:22px;}
+  .timeline-card h3{font-weight:500;font-size:18px;margin:0 0 3px;}
+  .timeline-card .hint{font-size:12px;color:var(--text-muted);margin:0 0 18px;}
+  .timeline-days{display:flex;flex-direction:column;gap:0;}
+  .timeline-day{display:flex;gap:16px;padding:14px 0;border-top:1px solid var(--border);}
+  .timeline-days .timeline-day:first-child{border-top:none;padding-top:0;}
+  .timeline-day-label{flex:0 0 96px;font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);padding-top:2px;}
+  .timeline-day-events{flex:1;display:flex;flex-direction:column;gap:8px;}
+  .timeline-event{display:flex;align-items:baseline;gap:8px;font-size:13.5px;}
+  .timeline-event .t-time{font-family:var(--font-mono);font-size:11px;color:var(--slate-300);flex:0 0 auto;}
+  .timeline-event .t-msg{color:var(--text-primary);}
+  .timeline-empty{font-size:13.5px;color:var(--text-muted);}
+
+  /* ================= MORNING BRIEFING ================= */
+  .briefing-card{background:var(--ink-900);color:var(--dawn-100);border-radius:var(--r-lg);padding:20px 22px;margin-bottom:18px;}
+  .briefing-card .briefing-label{font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--gold-500);margin:0 0 10px;}
+  .briefing-lines{display:flex;flex-direction:column;gap:6px;}
+  .briefing-lines p{margin:0;font-size:14px;line-height:1.5;}
+
+  /* ================= EVENING REFLECTION ================= */
+  .evening-trigger{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);
+    padding:14px 18px;margin-bottom:20px;cursor:pointer;
+  }
+  .evening-trigger span.label{font-size:13.5px;font-weight:500;}
+  .evening-trigger span.sub{font-size:12px;color:var(--text-muted);font-weight:400;}
+  .evening-modal-overlay{
+    position:fixed;inset:0;background:rgba(18,20,42,0.5);
+    display:none;align-items:center;justify-content:center;z-index:60;
+  }
+  .evening-modal-overlay.open{display:flex;}
+  .evening-modal{
+    background:#fff;border-radius:var(--r-lg);box-shadow:var(--shadow-float);
+    width:420px;max-width:90vw;max-height:80vh;overflow-y:auto;padding:26px 26px 22px;
+  }
+  .evening-modal h3{margin:0 0 4px;font-size:18px;font-weight:500;}
+  .evening-modal .hint{font-size:12px;color:var(--text-muted);margin:0 0 18px;}
+  .evening-section{margin-bottom:16px;}
+  .evening-section .es-label{font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:0 0 6px;}
+  .evening-section p{font-size:13.5px;margin:0 0 4px;line-height:1.5;}
+  .evening-conf-row{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:4px;}
+  .evening-conf-row .arrow-up{color:var(--teal-ink);}
+  .evening-conf-row .arrow-down{color:var(--coral-ink);}
+  .evening-close-btn{margin-top:6px;width:100%;padding:10px;border-radius:var(--r-md);border:1px solid var(--border);background:var(--bg-card);font-size:13px;font-weight:500;cursor:pointer;}
+
+  /* ================= WEEKLY COACHING REPORT ================= */
+  .weekly-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:24px;margin-top:22px;}
+  .weekly-card h3{font-weight:500;font-size:18px;margin:0 0 3px;}
+  .weekly-card .hint{font-size:12px;color:var(--text-muted);margin:0 0 18px;}
+  .weekly-section{margin-bottom:16px;}
+  .weekly-section .w-label{font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:0 0 6px;}
+  .weekly-section ul{margin:0;padding-left:18px;}
+  .weekly-section li{font-size:13.5px;margin-bottom:3px;}
+  .weekly-section p{font-size:13.5px;margin:0;line-height:1.5;}
+  .readiness-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .readiness-row .r-subject{flex:0 0 110px;font-size:13px;font-weight:500;}
+  .readiness-row .r-bar-track{flex:1;height:8px;border-radius:99px;background:#EEF1F9;overflow:hidden;}
+  .readiness-row .r-bar-fill{height:100%;border-radius:99px;background:var(--teal-500,#3EA88A);}
+  .readiness-row .r-pct{flex:0 0 38px;text-align:right;font-family:var(--font-mono);font-size:12px;color:var(--text-muted);}
+
+  /* ================= ROADMAP ================= */
+  table.roadmap{width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;}
+  table.roadmap th{
+    text-align:left;font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--text-muted);padding:15px 20px;background:var(--dawn-200);border-bottom:1px solid var(--border);
+  }
+  table.roadmap td{padding:15px 20px;font-size:13.5px;line-height:1.55;border-bottom:1px solid var(--border);vertical-align:top;}
+  table.roadmap tr:last-child td{border-bottom:none;}
+  table.roadmap td.feat{font-weight:600;font-family:var(--font-display);font-size:15px;}
+  table.roadmap td.mvp{color:var(--teal-ink);}
+  table.roadmap td.road{color:var(--text-muted);}
+  table.roadmap td.mvp::before,table.roadmap td.road::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:9px;vertical-align:middle;}
+  table.roadmap td.mvp::before{background:var(--teal-500);}
+  table.roadmap td.road::before{background:transparent;border:1.5px solid var(--slate-300);}
+
+  /* ================= RESPONSIVE ================= */
+  @media (max-width:880px){
+    .app{grid-template-columns:1fr;}
+    .shell{position:relative;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:18px 16px;}
+    .brand-row,.tagline{display:none;}
+    nav.primary{flex-direction:row;gap:6px;}
+    .nav-item{white-space:nowrap;}
+    .shell-foot{display:none;}
+    main{padding:26px 22px;}
+    .onboard-grid,.retro-grid{grid-template-columns:1fr;}
+  }
+  @media (max-width:520px){
+    main{padding:20px 16px;}
+    h1.screen-title{font-size:26px;}
+    .block{flex-basis:158px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{
+      animation-duration:0.01ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:0.01ms !important;
+      scroll-behavior:auto !important;
+    }
+  }
+
+  /* ================= DARK MODE ================= */
+  html{transition:background .35s var(--ease-out);}
+  body,.app,.shell,.card,.dna-card,.cluster,.brief-card,.timeline-card,.weekly-card{transition:background .35s var(--ease-out),color .35s var(--ease-out),border-color .35s var(--ease-out);}
+  [data-theme="dark"]{
+    --bg-app:#0D0F1F; --bg-shell:#08091A; --bg-card:#161933;
+    --text-primary:#EDEFFB; --text-muted:#9BA3C4; --border:#262a4d;
+    --dawn-200:#1B1E3A; --slate-300:#3A3F63;
+  }
+  [data-theme="dark"] .brand-mark{filter:brightness(1.1);}
+  [data-theme="dark"] table.roadmap th{background:#1B1E3A;}
+  .theme-toggle{
+    display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;margin-bottom:8px;
+    border-radius:var(--r-md);border:1px solid var(--border);background:transparent;color:var(--text-onshell-muted);
+    font-family:var(--font-body);font-size:12.5px;cursor:pointer;transition:background .2s,color .2s;
+  }
+  .theme-toggle:hover{background:rgba(255,255,255,.06);color:var(--text-onshell);}
+  .theme-toggle .knob{width:30px;height:16px;border-radius:999px;background:rgba(255,255,255,.18);position:relative;flex:none;transition:background .25s;}
+  .theme-toggle .knob::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#E8A33D;transition:transform .25s var(--ease-out);}
+  [data-theme="dark"] .theme-toggle .knob::after{transform:translateX(14px);}
+
+  /* ================= PROGRESS RINGS ================= */
+  .ring-wrap{position:relative;width:96px;height:96px;flex:none;}
+  .ring-wrap svg{width:100%;height:100%;transform:rotate(-90deg);}
+  .ring-track{fill:none;stroke:var(--border);stroke-width:8;}
+  .ring-fill{fill:none;stroke:var(--gold-500);stroke-width:8;stroke-linecap:round;stroke-dasharray:251.2;stroke-dashoffset:251.2;transition:stroke-dashoffset 1s var(--ease-out),stroke .3s;}
+  .ring-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .ring-label b{font-family:var(--font-display);font-size:22px;color:var(--text-primary);}
+  .ring-label span{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;}
+  .ring-row{display:flex;gap:26px;flex-wrap:wrap;align-items:center;margin-bottom:22px;}
+  .ring-card{display:flex;flex-direction:column;align-items:center;gap:10px;}
+  .ring-card p.ring-title{font-size:12.5px;color:var(--text-muted);margin:0;}
+
+  /* ================= ANALYTICS SCREEN ================= */
+  .analytics-top{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:22px;}
+  .stat-pill{
+    flex:1 1 200px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);
+    padding:16px 18px;display:flex;flex-direction:column;gap:4px;
+  }
+  .stat-pill .s-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);font-family:var(--font-mono);}
+  .stat-pill .s-value{font-family:var(--font-display);font-size:24px;color:var(--text-primary);}
+  .stat-pill .s-value.trend-up{color:var(--teal-ink);}
+  .stat-pill .s-value.trend-down{color:var(--coral-ink);}
+  .bar-chart{display:flex;align-items:flex-end;gap:8px;height:130px;padding-top:10px;}
+  .bar-chart .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;}
+  .bar-chart .bar{width:100%;max-width:28px;border-radius:6px 6px 3px 3px;background:var(--teal-500);opacity:.85;transition:height .6s var(--ease-out);min-height:3px;}
+  .bar-chart .bar.empty{background:var(--border);}
+  .bar-chart .bar-day{font-size:10px;color:var(--text-muted);font-family:var(--font-mono);}
+  .mastery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-top:12px;}
+  .mastery-card{border:1px solid var(--border);border-radius:var(--r-md);padding:14px 16px;background:var(--bg-app);}
+  .mastery-card .m-subject{font-family:var(--font-display);font-size:16px;margin:0 0 6px;}
+  .mastery-card .m-level{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;margin-bottom:8px;font-family:var(--font-mono);}
+  .mastery-card .m-level.mastered{background:var(--teal-100);color:var(--teal-ink);}
+  .mastery-card .m-level.solid{background:var(--gold-100);color:var(--gold-ink);}
+  .mastery-card .m-level.developing{background:var(--dawn-200);color:var(--slate-500);}
+  .mastery-card .m-level.needs-work,.mastery-card .m-level.not-enough-data{background:var(--coral-100);color:var(--coral-ink);}
+  .mastery-card .m-row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-muted);padding:2px 0;}
+  .trend-svg-wrap{width:100%;overflow-x:auto;}
+  .streak-flame{font-size:20px;}
+  .subject-rec-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--border);}
+  .subject-rec-row:last-child{border-bottom:none;}
+  .subject-rec-row .rec-subject{font-family:var(--font-display);font-size:15px;min-width:110px;}
+  .rec-chip{font-size:11.5px;font-family:var(--font-mono);padding:3px 10px;border-radius:999px;background:var(--dawn-200);color:var(--slate-500);border:1px solid var(--border);}
+
+  /* ================= CONFETTI ================= */
+  #confettiRoot{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden;}
+  .confetti-piece{position:absolute;top:-12px;border-radius:2px;animation:confetti-fall linear forwards;}
+  @keyframes confetti-fall{
+    to{transform:translateY(105vh) rotate(540deg);opacity:.85;}
+  }
+
+  /* ================= CHRONOS ANIMATED AVATAR ================= */
+  .chronos-avatar{position:relative;width:21px;height:21px;flex:none;}
+  .chronos-avatar svg{position:relative;z-index:1;}
+  .chronos-avatar::before{
+    content:'';position:absolute;inset:-6px;border-radius:50%;
+    border:1px solid rgba(232,163,61,.4);animation:avatar-breathe 3.2s ease-in-out infinite;
+  }
+  @keyframes avatar-breathe{
+    0%,100%{transform:scale(.85);opacity:.5;}
+    50%{transform:scale(1.15);opacity:.9;}
+  }
+
+  /* ================= ONBOARDING ILLUSTRATION ================= */
+  .onboard-illustration{display:flex;justify-content:center;margin:2px 0 20px;}
+  .onboard-illustration svg{opacity:.9;}
+  .orbit-dot{animation:orbit-spin 8s linear infinite;transform-origin:60px 60px;}
+  @keyframes orbit-spin{to{transform:rotate(360deg);}}
+
+  /* ================= MICRO-INTERACTIONS ================= */
+  .btn-primary,.chip,.block,button{transition:transform .15s var(--ease-out),box-shadow .15s var(--ease-out),background .15s,color .15s,border-color .15s;}
+  .btn-primary:active,.chip:active,.nav-item:active{transform:scale(.96);}
+  .block:active{transform:scale(.97);}
+  @keyframes done-pop{
+    0%{transform:scale(1);}
+    35%{transform:scale(1.06);}
+    100%{transform:scale(1);}
+  }
+  .block.block-done{animation:done-pop .4s var(--ease-out);}
+</style>
+</head>
+<body>
+
+<div id="confettiRoot" aria-hidden="true"></div>
+
+<!-- AUTH GATE — shown first; the app shell underneath stays hidden until
+     a session exists (fresh signup, or a returning login). -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="brand-row">
+      <svg class="brand-mark" aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#E8A33D" stroke-width="1.75" stroke-linecap="round">
+        <circle cx="12" cy="12" r="8"></circle>
+        <circle cx="12" cy="4.5" r="1.6" fill="#E8A33D" stroke="none"></circle>
+      </svg>
+      <p class="wordmark" style="color:var(--ink-900);">CHRON<span>OS</span></p>
+    </div>
+    <p class="auth-tagline">Study-science OS</p>
+
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" id="tabSignup" onclick="setAuthMode('signup')">Create account</button>
+      <button type="button" class="auth-tab" id="tabLogin" onclick="setAuthMode('login')">Log in</button>
+    </div>
+
+    <h1 class="auth-title" id="authTitle">Let's build your Student Profile</h1>
+    <p class="auth-sub" id="authSub">Your account personalizes every timetable CHRONOS builds — no two students get the same plan.</p>
+
+    <form id="authForm" onsubmit="return handleAuthSubmit(event)">
+      <div class="auth-field" id="fieldName">
+        <label for="authName">Name</label>
+        <input type="text" id="authName" placeholder="Ada Lovelace" autocomplete="name">
+      </div>
+      <div class="auth-field">
+        <label for="authEmail">Email</label>
+        <input type="email" id="authEmail" placeholder="you@school.edu" autocomplete="email" required>
+      </div>
+      <div class="auth-field">
+        <label for="authPassword">Password</label>
+        <input type="password" id="authPassword" placeholder="At least 6 characters" autocomplete="new-password" required>
+      </div>
+      <div class="auth-field" id="fieldConfirm">
+        <label for="authConfirm">Confirm password</label>
+        <input type="password" id="authConfirm" placeholder="Re-enter password" autocomplete="new-password">
+      </div>
+
+      <p class="auth-error" id="authError" style="display:none;"></p>
+
+      <button type="submit" class="btn-primary" id="authSubmitBtn" style="width:100%;margin-top:6px;">Create account &amp; start diagnostic</button>
+    </form>
+
+    <p class="auth-switch" id="authSwitch">Already have an account? <a href="#" onclick="setAuthMode('login');return false;">Log in</a></p>
+  </div>
+</div>
+
+<div class="app" id="appRoot" style="display:none;">
+  <!-- SHELL -->
+  <aside class="shell">
+    <div class="brand-row">
+      <span class="chronos-avatar">
+        <svg class="brand-mark" aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#E8A33D" stroke-width="1.75" stroke-linecap="round">
+          <circle cx="12" cy="12" r="8"></circle>
+          <circle cx="12" cy="4.5" r="1.6" fill="#E8A33D" stroke="none"></circle>
+        </svg>
+      </span>
+      <p class="wordmark">CHRON<span>OS</span></p>
+    </div>
+    <p class="tagline">Study-science OS</p>
+    <nav class="primary" id="primaryNav">
+      <button type="button" class="nav-item active" data-screen="onboard" data-icon="navChat">Diagnostic</button>
+      <button type="button" class="nav-item" data-screen="today" data-icon="navSun">Today</button>
+      <button type="button" class="nav-item" data-screen="methods" data-icon="navLayers">Methods</button>
+      <button type="button" class="nav-item" data-screen="retro" data-icon="navTrend">Retrospective</button>
+      <button type="button" class="nav-item" data-screen="analytics" data-icon="navTrend">Analytics</button>
+      <button type="button" class="nav-item" data-screen="roadmap" data-icon="navCompass">Roadmap</button>
+    </nav>
+    <div class="shell-foot">
+      <svg class="wave-mini" viewBox="0 0 200 26" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,18 C18,4 34,4 48,14 C64,24 80,24 100,12 C120,2 138,2 154,10 C170,18 184,18 200,9" fill="none" stroke="#E8A33D" stroke-width="1.5"/>
+      </svg>
+      <div class="clock-card">
+        <p class="chrono-line"><span id="sidebarChronoIcon"></span> chronotype: <b id="sidebarChronoText">morning-oriented</b></p>
+        <p class="peak-line">next peak: <b id="sidebarPeakText">08:15 – 09:30</b></p>
+      </div>
+      <button type="button" class="theme-toggle" id="themeToggle" onclick="toggleDarkMode()">
+        <span class="knob"></span><span id="themeToggleLabel">Dark mode</span>
+      </button>
+      <button type="button" class="auth-logout" id="logoutBtn" onclick="logout()">Log out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- SCREEN 1 — ONBOARDING -->
+    <section class="screen active" id="screen-onboard">
+      <h1 class="screen-title">The diagnostic interview<span class="pill-tag">First run only</span></h1>
+      <p class="screen-sub">CHRONOS builds your Student Profile through conversation, not a settings form. Every answer here shapes today's plan.</p>
+
+      <div class="onboard-illustration" aria-hidden="true">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="42" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="3 5"/>
+          <circle cx="60" cy="60" r="26" fill="none" stroke="var(--gold-500)" stroke-width="2"/>
+          <circle cx="60" cy="34" r="2.4" fill="var(--gold-500)"/>
+          <line x1="60" y1="60" x2="60" y2="44" stroke="var(--gold-500)" stroke-width="2" stroke-linecap="round"/>
+          <line x1="60" y1="60" x2="72" y2="66" stroke="var(--slate-500)" stroke-width="2" stroke-linecap="round"/>
+          <g class="orbit-dot">
+            <circle cx="60" cy="18" r="3.5" fill="var(--teal-500)"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="onboard-grid">
+        <div class="chat-panel">
+          <div class="chat-progress">
+            <span class="step-label" id="stepLabel">Question 1 of 4</span>
+            <div class="step-dots">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            </div>
+          </div>
+          <div class="chat-log" id="chatLog"></div>
+          <div id="chatChips"></div>
+        </div>
+
+        <div class="profile-card">
+          <h3>Student Profile</h3>
+          <p class="sub">assembling live from your answers</p>
+          <div class="profile-field"><div class="label">Chronotype</div><div class="value" id="pf-chrono">—</div></div>
+          <div class="profile-field"><div class="label">Attention span</div><div class="value" id="pf-attn">—</div></div>
+          <div class="profile-field"><div class="label">Failure pattern</div><div class="value" id="pf-fail">—</div></div>
+          <div class="profile-field"><div class="label">Current goal</div><div class="value" id="pf-goal">—</div></div>
+          <div class="profile-field" id="pf-rule-field" style="display:none;"><div class="label">Commitment rule</div><div class="value" id="pf-rule">—</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2 — TODAY -->
+    <section class="screen" id="screen-today">
+      <div class="today-toolbar">
+        <div>
+          <h1 class="screen-title" style="margin-bottom:8px;" id="todayGreeting">Today's plan</h1>
+          <p class="meta-row"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12,7 12,12 15.5,14"/></svg> Tuesday · regenerated 06:40</p>
+        </div>
+        <div class="badges">
+          <span class="badge gold">6 days to Calculus exam</span>
+          <span class="badge" id="doneBadge">0 of 6 blocks done</span>
+        </div>
+      </div>
+      <p class="screen-sub">Blocks sit on your energy curve, not the clock. Tap any block to see why it's there.</p>
+
+      <div class="briefing-card" id="briefingCard" style="display:none;">
+        <p class="briefing-label">Morning briefing</p>
+        <div class="briefing-lines" id="briefingLines"></div>
+      </div>
+
+      <div class="brief-grid" id="briefGrid">
+        <div class="brief-card">
+          <p class="brief-label">Yesterday</p>
+          <p class="brief-value" id="briefYesterdayValue">—</p>
+          <p class="brief-sub" id="briefYesterdaySub">No sessions logged yet</p>
+        </div>
+        <div class="brief-card">
+          <p class="brief-label">Today's focus score</p>
+          <div class="focus-ring-wrap">
+            <svg width="46" height="46" viewBox="0 0 46 46">
+              <circle cx="23" cy="23" r="19" fill="none" stroke="#EEF1F9" stroke-width="5"/>
+              <circle id="focusRingFill" cx="23" cy="23" r="19" fill="none" stroke="#E8A33D" stroke-width="5"
+                stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4"
+                transform="rotate(-90 23 23)" style="transition:stroke-dashoffset .6s var(--ease-out);"/>
+            </svg>
+            <div>
+              <p class="brief-value" id="briefFocusValue" style="margin:0;">—</p>
+              <p class="brief-sub">out of 100</p>
+            </div>
+          </div>
+        </div>
+        <div class="brief-card">
+          <p class="brief-label">What changed overnight</p>
+          <div class="brief-changes-list" id="briefChangesList">
+            <p class="brief-sub">Nothing yet — your plan hasn't needed an overnight adjustment.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="coach-note" id="coachNote">
+        <span class="coach-avatar"><span></span></span>
+        <div>
+          <span class="coach-label">CHRONOS coach</span>
+          <p id="coachNoteText">—</p>
+        </div>
+      </div>
+
+      <div class="adapt-trail empty" id="adaptTrail"></div>
+
+      <div class="evening-trigger" onclick="openEveningReflection()">
+        <div>
+          <span class="label">Evening reflection</span><br>
+          <span class="sub">Progress, confidence shifts, and a preview of tomorrow.</span>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polyline points="9,6 15,12 9,18"/></svg>
+      </div>
+
+      <div class="wave-wrap">
+        <div class="wave-chart">
+          <svg class="wave-svg" viewBox="0 0 1200 108" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="dayGradient" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#E8A33D"/>
+                <stop offset="35%" stop-color="#AEB6CC"/>
+                <stop offset="65%" stop-color="#2E8F79"/>
+                <stop offset="100%" stop-color="#E8A33D"/>
+              </linearGradient>
+            </defs>
+            <path d="M0,68 C90,14 180,9 260,34 C340,57 420,93 520,90 C610,88 680,54 760,31 C840,10 920,8 990,29 C1060,49 1120,70 1200,76"
+                  fill="none" stroke="url(#dayGradient)" stroke-width="2.5"/>
+            <path d="M0,68 C90,14 180,9 260,34 C340,57 420,93 520,90 C610,88 680,54 760,31 C840,10 920,8 990,29 C1060,49 1120,70 1200,76 L1200,108 L0,108 Z"
+                  fill="#E8A33D" opacity="0.05"/>
+          </svg>
+          <div class="now-marker" style="left:50.8%">
+            <span class="now-dot"></span>
+            <span class="now-label">now · 2:35pm</span>
+          </div>
+        </div>
+        <div class="hour-axis"><span>7am</span><span>10am</span><span>1pm</span><span>4pm</span><span>7pm</span><span>10pm</span></div>
+        <div class="blocks-row" id="blocksRow"></div>
+      </div>
+
+      <div class="demo-controls">
+        <span class="demo-tag">Demo controls</span>
+        <button type="button" class="btn-primary" onclick="openReasonModal()">Simulate missed session</button>
+        <button type="button" class="btn-ghost" onclick="resetBlocks()">Reset day</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3 — METHODS -->
+    <section class="screen" id="screen-methods">
+      <h1 class="screen-title">The study-science engine</h1>
+      <p class="screen-sub">Twenty methods, matched to your profile through retrieval — not a model guessing, and not one generic tip for every student.</p>
+
+      <div class="card" style="margin-bottom:18px;" id="subjectRecCard">
+        <h3>Recommended for your subjects</h3>
+        <p class="hint">The 2-3 methods study science favors for each subject you're studying right now.</p>
+        <div id="subjectRecList" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
+          <p style="font-size:13.5px;color:var(--text-muted);">Complete the diagnostic to see subject-specific recommendations.</p>
+        </div>
+      </div>
+
+      <div class="cluster-grid">
+        <div class="cluster">
+          <p class="cluster-name">Memory &amp; recall</p>
+          <div class="method-row" data-method="Spaced repetition">
+            <span class="method-icon" data-icon="methodSpaced"></span>
+            <div class="method-text">
+              <p class="method-name">Spaced repetition</p>
+              <p class="method-blurb">Resurfaces material right before you'd forget it, not on a fixed daily schedule.</p>
+            </div>
+            <span class="method-match">In today's plan</span>
+          </div>
+          <div class="method-row" data-method="Active recall / retrieval practice">
+            <span class="method-icon" data-icon="methodRecall"></span>
+            <div class="method-text">
+              <p class="method-name">Active recall</p>
+              <p class="method-blurb">Tests what you can produce from memory instead of re-reading notes.</p>
+            </div>
+            <span class="method-match">In today's plan</span>
+          </div>
+          <div class="method-row" data-method="Interleaving">
+            <span class="method-icon" data-icon="methodInterleave"></span>
+            <div class="method-text">
+              <p class="method-name">Interleaving</p>
+              <p class="method-blurb">Mixes problem types in one sitting so your brain learns to tell them apart.</p>
+            </div>
+            <span class="method-match">In today's plan</span>
+          </div>
+        </div>
+
+        <div class="cluster">
+          <p class="cluster-name">Focus &amp; structure</p>
+          <div class="method-row" data-method="Pomodoro / timeboxing">
+            <span class="method-icon" data-icon="methodPomodoro"></span>
+            <div class="method-text">
+              <p class="method-name">Pomodoro / timeboxing</p>
+              <p class="method-blurb">Fixed sprints with a hard stop, for anyone who starts strong and drifts.</p>
+            </div>
+            <span class="method-match">In today's plan</span>
+          </div>
+          <div class="method-row" data-method="Cornell note-taking">
+            <span class="method-icon" data-icon="methodCornell"></span>
+            <div class="method-text">
+              <p class="method-name">Cornell note-taking</p>
+              <p class="method-blurb">Splits the page into notes, cues, and summary — built for review, not just capture.</p>
+            </div>
+            <span class="method-match">In today's plan</span>
+          </div>
+          <div class="method-row" data-method="Deep work / single-tasking blocks">
+            <span class="method-icon" data-icon="methodDeepWork"></span>
+            <div class="method-text">
+              <p class="method-name">Deep work</p>
+              <p class="method-blurb">One subject, notifications off, for material that falls apart if you split attention.</p>
+            </div>
+            <span class="method-match">In today's plan</span>
+          </div>
+        </div>
+
+        <div class="cluster">
+          <p class="cluster-name">Understanding</p>
+          <div class="method-row" data-method="Feynman technique">
+            <span class="method-icon" data-icon="methodFeynman"></span>
+            <div class="method-text">
+              <p class="method-name">Feynman technique</p>
+              <p class="method-blurb">Explain it in plain language until the gaps in your understanding show themselves.</p>
+            </div>
+            <span class="method-match">In today's plan</span>
+          </div>
+          <div class="method-row" data-method="Cognitive load management (chunking, worked examples)">
+            <span class="method-icon" data-icon="methodChunk"></span>
+            <div class="method-text">
+              <p class="method-name">Cognitive load management</p>
+              <p class="method-blurb">Breaks dense material into chunks sized to what working memory can actually hold.</p>
+            </div>
+            <span class="method-match">In today's plan</span>
+          </div>
+        </div>
+
+        <div class="cluster">
+          <p class="cluster-name">Rhythm &amp; consistency</p>
+          <div class="method-row" data-method="Chronotype-aligned scheduling">
+            <span class="method-icon" data-icon="methodChrono"></span>
+            <div class="method-text">
+              <p class="method-name">Chronotype-aligned scheduling</p>
+              <p class="method-blurb">Puts the hardest material at your real peak, not an arbitrary hour.</p>
+            </div>
+            <span class="method-match">In today's plan</span>
+          </div>
+          <div class="method-row" data-method="Habit-loop / dopamine-driven consistency design">
+            <span class="method-icon" data-icon="methodHabit"></span>
+            <div class="method-text">
+              <p class="method-name">Habit-loop design</p>
+              <p class="method-blurb">Small, consistent wins that make showing up tomorrow easier than skipping.</p>
+            </div>
+            <span class="method-match">In today's plan</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4 — RETRO -->
+    <section class="screen" id="screen-retro">
+      <h1 class="screen-title">Retrospective</h1>
+      <p class="screen-sub">A short summary in plain language, built from what's actually been logged — what worked, what didn't, one thing to try next.</p>
+
+      <div class="dna-card">
+        <h3>Learning DNA</h3>
+        <p class="hint">A single-glance read of how you actually study, derived from your profile and logged behavior — not a static form.</p>
+        <div class="dna-grid" id="dnaGrid">
+          <div class="dna-item"><p class="label">Chronotype</p><p class="value muted" id="dnaChrono">—</p></div>
+          <div class="dna-item"><p class="label">Attention span</p><p class="value muted" id="dnaAttention">—</p></div>
+          <div class="dna-item"><p class="label">Learning style</p><p class="value muted" id="dnaStyle">—</p></div>
+          <div class="dna-item"><p class="label">Consistency</p><p class="value muted" id="dnaConsistency">—</p></div>
+          <div class="dna-item"><p class="label">Focus level</p><p class="value muted" id="dnaFocus">—</p></div>
+          <div class="dna-item"><p class="label">Preferred methods</p><p class="value muted" id="dnaMethods">—</p></div>
+          <div class="dna-item"><p class="label">Biggest weakness</p><p class="value muted" id="dnaWeakness">—</p></div>
+          <div class="dna-item"><p class="label">Burnout risk</p><p class="value muted" id="dnaBurnout">—</p></div>
+        </div>
+      </div>
+
+      <div class="retro-grid">
+        <div class="card">
+          <h3>Confidence by subject</h3>
+          <p class="hint">Dashed bar is today — tap it to log how sure you feel.</p>
+          <div id="confRows">
+            <div class="conf-row">
+              <div class="conf-label">Calculus</div>
+              <div class="conf-bars">
+                <div class="conf-bar today" data-subject="Calculus"><div class="fill" style="height:60%"></div></div>
+              </div>
+            </div>
+            <div class="conf-row">
+              <div class="conf-label">Physics</div>
+              <div class="conf-bars">
+                <div class="conf-bar today" data-subject="Physics"><div class="fill" style="height:50%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>What CHRONOS noticed</h3>
+          <p class="retro-copy" id="retroNotes">Not enough logged sessions yet to generate a retro — complete or skip a few blocks first.</p>
+          <span class="try-next" id="retroTryNext" style="display:none;"></span>
+        </div>
+      </div>
+
+      <div class="timeline-card">
+        <h3>AI Timeline</h3>
+        <p class="hint">Day by day, what CHRONOS did and what happened — plans created, sessions missed, methods switched, confidence shifts.</p>
+        <div class="timeline-days" id="timelineDays">
+          <p class="timeline-empty">Nothing logged yet — build a plan and log a session or two to start the timeline.</p>
+        </div>
+      </div>
+
+      <div class="weekly-card">
+        <h3>Weekly coaching report</h3>
+        <p class="hint">Wins, the biggest challenge, a recommended focus for next week, and estimated exam readiness per subject.</p>
+        <div class="weekly-section">
+          <p class="w-label">Wins this week</p>
+          <ul id="weeklyWins"><li>Not enough data yet.</li></ul>
+        </div>
+        <div class="weekly-section">
+          <p class="w-label">Biggest challenge</p>
+          <p id="weeklyChallenge">—</p>
+        </div>
+        <div class="weekly-section">
+          <p class="w-label">Recommended strategy — next week</p>
+          <p id="weeklyStrategy">—</p>
+        </div>
+        <div class="weekly-section">
+          <p class="w-label">Estimated exam readiness</p>
+          <div id="weeklyReadiness"><p style="font-size:13.5px;color:var(--text-muted);">No subjects to estimate yet.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN — ANALYTICS -->
+    <section class="screen" id="screen-analytics">
+      <h1 class="screen-title">Analytics</h1>
+      <p class="screen-sub">The numbers behind the plan — focus, consistency, and how each subject is actually tracking, not just today's blocks.</p>
+
+      <div class="ring-row">
+        <div class="ring-card">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 96 96">
+              <circle class="ring-track" cx="48" cy="48" r="40"></circle>
+              <circle class="ring-fill" id="ringFocus" cx="48" cy="48" r="40"></circle>
+            </svg>
+            <div class="ring-label"><b id="ringFocusVal">—</b><span>Focus</span></div>
+          </div>
+          <p class="ring-title">Today's focus score</p>
+        </div>
+        <div class="ring-card">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 96 96">
+              <circle class="ring-track" cx="48" cy="48" r="40"></circle>
+              <circle class="ring-fill" id="ringConsistency" cx="48" cy="48" r="40" style="stroke:var(--teal-500);"></circle>
+            </svg>
+            <div class="ring-label"><b id="ringConsistencyVal">—</b><span>Consistent</span></div>
+          </div>
+          <p class="ring-title">Last 20 sessions</p>
+        </div>
+
+        <div class="stat-pill">
+          <span class="s-label">Learning momentum</span>
+          <span class="s-value" id="momentumValue">—</span>
+        </div>
+        <div class="stat-pill">
+          <span class="s-label">Study streak</span>
+          <span class="s-value" id="streakValue"><span class="streak-flame">🔥</span> —</span>
+        </div>
+        <div class="stat-pill">
+          <span class="s-label">Burnout risk</span>
+          <span class="s-value" id="burnoutValue">—</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <h3>Weekly improvement</h3>
+        <p class="hint">Completion rate for each of the last 7 days.</p>
+        <div class="bar-chart" id="weeklyBarChart"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <h3>Confidence trend</h3>
+        <p class="hint">Self-rated confidence (1-5) per subject over time — one line per subject.</p>
+        <div class="trend-svg-wrap" id="confidenceTrendChart"></div>
+      </div>
+
+      <div class="card">
+        <h3>Subject mastery</h3>
+        <p class="hint">Confidence, completion rate, and estimated exam readiness, blended into one read per subject.</p>
+        <div class="mastery-grid" id="masteryGrid"></div>
+      </div>
+    </section>
+
+    <!-- SCREEN 5 — ROADMAP -->
+    <section class="screen" id="screen-roadmap">
+      <h1 class="screen-title">What's real today vs. next</h1>
+      <p class="screen-sub">The honest version of this pitch, for whoever's evaluating the build: what's actually working right now, and what's still ahead.</p>
+
+      <table class="roadmap">
+        <tr><th>Feature</th><th>Built for this hackathon</th><th>Roadmap</th></tr>
+        <tr>
+          <td class="feat">Onboarding</td>
+          <td class="mvp">Guided chat: chronotype, attention span, subjects, failure patterns</td>
+          <td class="road">Validated psychometric instruments (procrastination scale, MSLQ-style)</td>
+        </tr>
+        <tr>
+          <td class="feat">Study-method engine</td>
+          <td class="mvp">Curated knowledge base (~15–20 methods) retrieved via RAG</td>
+          <td class="road">Larger licensed corpus, continuous research updates</td>
+        </tr>
+        <tr>
+          <td class="feat">Timetable</td>
+          <td class="mvp">Daily plan regenerated each morning from profile + yesterday's outcomes</td>
+          <td class="road">Multi-week / semester view, exam-driven backward planning</td>
+        </tr>
+        <tr>
+          <td class="feat">Adaptation</td>
+          <td class="mvp">Rule-based: missed session + reason → explainable adjustment</td>
+          <td class="road">Behavioral model trained on longitudinal session data</td>
+        </tr>
+        <tr>
+          <td class="feat">Explainability</td>
+          <td class="mvp">One-line "why" citing method + profile signal per block</td>
+          <td class="road">Full session-level analytics report, exportable</td>
+        </tr>
+        <tr>
+          <td class="feat">Accounts &amp; data</td>
+          <td class="mvp">Single-user, local/session profile, basic auth</td>
+          <td class="road">Multi-device sync, tutor view, calendar integration</td>
+        </tr>
+      </table>
+    </section>
+
+  </main>
+</div>
+
+<!-- WHY DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeWhy()"></div>
+<aside class="why-drawer" id="whyDrawer">
+  <button type="button" class="why-close" onclick="closeWhy()">← Close</button>
+  <div class="why-head">
+    <span class="why-icon" id="whyIcon"></span>
+    <div>
+      <p class="why-tag" id="whyTag">Method</p>
+      <h2 id="whyTitle">—</h2>
+    </div>
+  </div>
+  <p class="why-time" id="whyTime">—</p>
+  <div class="why-block">
+    <p class="k">Why this block, why now</p>
+    <p class="v" id="whyText">—</p>
+  </div>
+  <div class="why-block">
+    <p class="k">Profile signal used</p>
+    <p class="v" id="whySignal">—</p>
+  </div>
+  <p class="kb-source" id="whySource">Retrieved from knowledge base entry —</p>
+  <button type="button" class="btn-primary" id="whyMarkDone" style="width:100%;margin-top:18px;" onclick="markDoneFromDrawer()">Mark this block done</button>
+  <p class="kb-source" id="whyDoneNote" style="display:none;">✓ Marked done</p>
+</aside>
+
+<!-- REASON MODAL -->
+<div class="modal-overlay" id="reasonModal">
+  <div class="modal">
+    <h3>What happened?</h3>
+    <p>You skipped the 11:30 Reading block. Pick the closest reason — CHRONOS adjusts the rest of the day.</p>
+    <div class="chip-row">
+      <button type="button" class="chip" onclick="applyReason('distracted')">Distracted by phone</button>
+      <button type="button" class="chip" onclick="applyReason('tired')">Too tired</button>
+      <button type="button" class="chip" onclick="applyReason('boring')">Topic felt boring</button>
+      <button type="button" class="chip" onclick="applyReason('time')">Ran out of time</button>
+      <button type="button" class="chip" onclick="applyReason('overwhelmed')">Felt overwhelmed</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHRONOS THINKING OVERLAY -->
+<div class="thinking-overlay" id="thinkingOverlay">
+  <div class="thinking-card">
+    <p class="thinking-title">CHRONOS is thinking</p>
+    <div class="thinking-steps" id="thinkingSteps"></div>
+  </div>
+</div>
+
+<!-- EVENING REFLECTION -->
+<div class="evening-modal-overlay" id="eveningOverlay">
+  <div class="evening-modal">
+    <h3>Evening reflection</h3>
+    <p class="hint">A quick look back before you close the day.</p>
+    <div class="evening-section">
+      <p class="es-label">Today's progress</p>
+      <p id="eveningProgress">—</p>
+    </div>
+    <div class="evening-section">
+      <p class="es-label">Confidence changes today</p>
+      <div id="eveningConfidence"><p style="font-size:13.5px;color:var(--text-muted);">No confidence logged today.</p></div>
+    </div>
+    <div class="evening-section">
+      <p class="es-label">Tomorrow's preview</p>
+      <div id="eveningTomorrow"></div>
+    </div>
+    <button class="evening-close-btn" onclick="closeEveningReflection()">Close</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span class="dot"></span><span id="toastText">Logged</span></div>
+
+<script>
+/* =============== ICONS (safe geometric primitives only) =============== */
+const ICONS = {
+  navChat:'<rect x="3" y="5" width="18" height="11" rx="3"/><path d="M8 16v4l5-4"/>',
+  navSun:'<circle cx="12" cy="12" r="4.5"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>',
+  navLayers:'<polygon points="12,2 2,7 12,12 22,7"/><polyline points="2,13 12,18 22,13"/>',
+  navTrend:'<polyline points="3,17 9,11 13,15 21,6"/><polyline points="15,6 21,6 21,12"/>',
+  navCompass:'<circle cx="12" cy="12" r="9"/><polygon points="15.5,8.5 13.2,13.2 8.5,15.5 10.8,10.8"/>',
+  chronoMorning:'<line x1="3" y1="17" x2="21" y2="17"/><path d="M6 17a6 6 0 0 1 12 0"/><line x1="12" y1="8" x2="12" y2="11"/><line x1="7.6" y1="11.6" x2="9" y2="13"/><line x1="16.4" y1="11.6" x2="15" y2="13"/>',
+  chronoAfternoon:'<circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/>',
+  chronoNight:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  methodSpaced:'<rect x="4" y="7" width="13" height="10" rx="2"/><rect x="7" y="4" width="13" height="10" rx="2"/>',
+  methodRecall:'<polygon points="13,2 5,13 10,13 9,22 17,10 12,10"/>',
+  methodInterleave:'<polyline points="3,6 9,6 9,12 15,12 15,18 21,18"/><polyline points="3,18 9,18 9,12 15,12 15,6 21,6"/>',
+  methodPomodoro:'<circle cx="12" cy="12" r="9"/><polyline points="12,7 12,12 15.5,14"/>',
+  methodCornell:'<rect x="4" y="3" width="16" height="18" rx="1.5"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="12" y1="15" x2="17" y2="15"/><line x1="12" y1="18" x2="17" y2="18"/>',
+  methodDeepWork:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+  methodFeynman:'<rect x="3" y="4" width="15" height="10" rx="3"/><path d="M7 14v4l4-4"/><line x1="6.5" y1="7.5" x2="14.5" y2="7.5"/><line x1="6.5" y1="10" x2="11.5" y2="10"/>',
+  methodChunk:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+  methodChrono:'<polyline points="2,14 5,8 8,14 11,8 14,14 17,8 20,14"/>',
+  methodHabit:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="1.6" fill="currentColor" stroke="none"/>'
+};
+function icon(key, size){
+  size = size || 16;
+  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[key]||'')+'</svg>';
+}
+document.querySelectorAll('.nav-item[data-icon]').forEach(function(el){
+  el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon, 16));
+});
+document.querySelectorAll('.method-icon[data-icon]').forEach(function(el){
+  el.innerHTML = icon(el.dataset.icon, 17);
+});
+document.getElementById('sidebarChronoIcon').innerHTML = icon('chronoMorning', 13);
+
+/* =============== CHRONOS COACH VOICE =============== */
+// Real academic-coach phrasing per skip reason, used instead of generic
+// "Plan updated" toasts whenever a reflow happens for a known reason.
+const coachMessages = {
+  distracted: "I noticed you got pulled onto your phone mid-session. I've shortened your remaining blocks and switched to tightly timeboxed Pomodoro sprints so there's less room to drift.",
+  tired: "I noticed you're running low on energy. I've moved your harder subjects to when you're normally sharper and lightened what's left of today.",
+  boring: "I noticed you were losing focus on that topic. I've replaced passive reading with Active Recall — testing yourself tends to hold attention that re-reading doesn't.",
+  time: "I noticed you ran out of time. I've trimmed and shortened what's left today so the rest of the day is actually realistic.",
+  overwhelmed: "I noticed that felt like a lot at once. I've broken what's left into smaller chunks so no single block asks too much of you."
+};
+function showCoachNote(text){
+  const note = document.getElementById('coachNote');
+  document.getElementById('coachNoteText').textContent = text;
+  note.classList.add('show');
+}
+function hideCoachNote(){
+  document.getElementById('coachNote').classList.remove('show');
+}
+
+/* =============== ADAPTATION TRAIL — "visualize adaptation" fact cards === */
+function renderAdaptationTrail(steps){
+  const trail = document.getElementById('adaptTrail');
+  if(!steps || !steps.length){
+    trail.classList.add('empty');
+    trail.innerHTML = '';
+    return;
+  }
+  trail.classList.remove('empty');
+  trail.innerHTML = steps.map(function(s, i){
+    return '<div class="adapt-card" style="animation-delay:'+(i*0.12)+'s"><span class="glyph">'+(s.icon||'•')+'</span><span>'+escapeHtml(s.text)+'</span></div>';
+  }).join('');
+}
+
+/* =============== "CHRONOS THINKING" ANIMATION =============== */
+// Shows a short sequence of reasoning steps before a plan is generated or
+// adapted, so the AI's work feels visible rather than instantaneous.
+const THINKING_STEPS_GENERATE = [
+  {glyph:'🔍', text:'Analyzing study behavior…'},
+  {glyph:'📊', text:'Detecting patterns…'},
+  {glyph:'📚', text:'Retrieving study methods…'},
+  {glyph:'🧠', text:'Building personalized timetable…'},
+  {glyph:'✅', text:'Plan ready'}
+];
+const THINKING_STEPS_REFLOW = [
+  {glyph:'🔍', text:'Reviewing what just happened…'},
+  {glyph:'📊', text:'Checking for a pattern…'},
+  {glyph:'🧠', text:'Reworking the rest of today…'},
+  {glyph:'✅', text:'Plan ready'}
+];
+function showThinking(steps){
+  const overlay = document.getElementById('thinkingOverlay');
+  const container = document.getElementById('thinkingSteps');
+  container.innerHTML = steps.map(function(s,i){
+    return '<div class="thinking-step" data-i="'+i+'"><span class="glyph">'+s.glyph+'</span><span class="spinner"></span><span class="label">'+s.text+'</span></div>';
+  }).join('');
+  overlay.classList.add('open');
+  const rows = container.querySelectorAll('.thinking-step');
+  let i = 0;
+  return new Promise(function(resolve){
+    function tick(){
+      if(i > 0) rows[i-1].classList.remove('active');
+      if(i > 0) rows[i-1].classList.add('done');
+      if(i >= rows.length){
+        setTimeout(function(){
+          overlay.classList.remove('open');
+          resolve();
+        }, 350);
+        return;
+      }
+      rows[i].classList.add('active');
+      i++;
+      setTimeout(tick, i === rows.length ? 420 : 480);
+    }
+    tick();
+  });
+}
+
+/* =============== NAV =============== */
+const navItems = document.querySelectorAll('.nav-item');
+const screens = document.querySelectorAll('.screen');
+navItems.forEach(function(btn){
+  btn.addEventListener('click', function(){
+    navItems.forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    screens.forEach(function(s){ s.classList.remove('active'); });
+    document.getElementById('screen-'+btn.dataset.screen).classList.add('active');
+    if(btn.dataset.screen === 'retro'){ loadRetro(); loadLearningDNA(); loadTimeline(); loadWeeklyReport(); }
+    if(btn.dataset.screen === 'today') loadDashboard();
+    if(btn.dataset.screen === 'analytics') loadAnalytics();
+    if(btn.dataset.screen === 'methods') loadSubjectRecommendations();
+  });
+});
+
+/* =============== DARK MODE =============== */
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  const label = document.getElementById('themeToggleLabel');
+  if(label) label.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+  try{ localStorage.setItem('chronos-theme', theme); }catch(e){}
+}
+function toggleDarkMode(){
+  const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+(function initTheme(){
+  let saved = null;
+  try{ saved = localStorage.getItem('chronos-theme'); }catch(e){}
+  if(saved === 'dark' || saved === 'light'){ applyTheme(saved); return; }
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(prefersDark ? 'dark' : 'light');
+})();
+
+/* =============== CONFETTI =============== */
+function fireConfetti(count){
+  count = count || 26;
+  const root = document.getElementById('confettiRoot');
+  if(!root) return;
+  const colors = ['#E8A33D','#2E8F79','#E2593F','#AEB6CC'];
+  for(let i=0;i<count;i++){
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    const size = 5 + Math.random()*5;
+    piece.style.left = (Math.random()*100) + 'vw';
+    piece.style.width = size + 'px';
+    piece.style.height = (size*0.4) + 'px';
+    piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+    piece.style.animationDuration = (1.1 + Math.random()*0.9) + 's';
+    piece.style.animationDelay = (Math.random()*0.25) + 's';
+    root.appendChild(piece);
+    setTimeout(function(){ piece.remove(); }, 2400);
+  }
+}
+
+/* =============== PROGRESS RINGS =============== */
+function renderRing(circleId, labelId, pct, suffix){
+  const circle = document.getElementById(circleId);
+  const label = document.getElementById(labelId);
+  const circumference = 251.2;
+  if(pct === null || pct === undefined || isNaN(pct)){
+    if(circle) circle.style.strokeDashoffset = circumference;
+    if(label) label.textContent = '—';
+    return;
+  }
+  const clamped = Math.max(0, Math.min(100, pct));
+  if(circle) circle.style.strokeDashoffset = circumference - (circumference * clamped / 100);
+  if(label) label.textContent = clamped + (suffix || '');
+}
+
+/* =============== ANALYTICS SCREEN =============== */
+function renderWeeklyBarChart(days){
+  const el = document.getElementById('weeklyBarChart');
+  if(!el) return;
+  el.innerHTML = days.map(function(d){
+    const rate = d.completion_rate;
+    const h = rate === null ? 4 : Math.max(4, rate);
+    const dayLabel = new Date(d.date + 'T00:00:00').toLocaleDateString(undefined,{weekday:'short'});
+    return '<div class="bar-col">'
+      + '<div class="bar' + (rate === null ? ' empty' : '') + '" style="height:'+h+'%" title="'+(rate===null?'No sessions':rate+'% completed')+'"></div>'
+      + '<div class="bar-day">'+dayLabel+'</div>'
+      + '</div>';
+  }).join('');
+}
+function renderConfidenceTrendChart(trend){
+  const el = document.getElementById('confidenceTrendChart');
+  if(!el) return;
+  const subjects = Object.keys(trend || {});
+  if(!subjects.length){
+    el.innerHTML = '<p style="font-size:13.5px;color:var(--text-muted);">Log a few confidence ratings to see the trend.</p>';
+    return;
+  }
+  const colors = ['#E8A33D','#2E8F79','#E2593F','#5B6584','#8A5A16'];
+  const width = 560, height = 140, pad = 16;
+  let allDates = [];
+  subjects.forEach(function(s){ trend[s].forEach(function(p){ allDates.push(p.date); }); });
+  allDates = Array.from(new Set(allDates)).sort();
+  const xFor = function(date){
+    const idx = allDates.indexOf(date);
+    return allDates.length <= 1 ? width/2 : pad + (idx/(allDates.length-1)) * (width - pad*2);
+  };
+  const yFor = function(rating){ return height - pad - ((rating-1)/4) * (height - pad*2); };
+  let svg = '<svg viewBox="0 0 '+width+' '+height+'" width="100%" style="max-width:'+width+'px;">';
+  for(let r=1;r<=5;r++){
+    svg += '<line x1="'+pad+'" y1="'+yFor(r)+'" x2="'+(width-pad)+'" y2="'+yFor(r)+'" stroke="var(--border)" stroke-width="1"/>';
+  }
+  subjects.forEach(function(s,si){
+    const pts = trend[s].map(function(p){ return xFor(p.date)+','+yFor(p.rating); }).join(' ');
+    svg += '<polyline points="'+pts+'" fill="none" stroke="'+colors[si%colors.length]+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
+    trend[s].forEach(function(p){
+      svg += '<circle cx="'+xFor(p.date)+'" cy="'+yFor(p.rating)+'" r="3" fill="'+colors[si%colors.length]+'"/>';
+    });
+  });
+  svg += '</svg>';
+  const legend = subjects.map(function(s,si){
+    return '<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:12px;color:var(--text-muted);">'
+      + '<span style="width:9px;height:9px;border-radius:50%;background:'+colors[si%colors.length]+';display:inline-block;"></span>'+escapeHtml(s)+'</span>';
+  }).join('');
+  el.innerHTML = svg + '<div style="margin-top:8px;">'+legend+'</div>';
+}
+function renderMasteryGrid(mastery){
+  const el = document.getElementById('masteryGrid');
+  if(!el) return;
+  const entries = Object.entries(mastery || {});
+  if(!entries.length){
+    el.innerHTML = '<p style="font-size:13.5px;color:var(--text-muted);">Complete the diagnostic to see subject mastery.</p>';
+    return;
+  }
+  el.innerHTML = entries.map(function(kv){
+    const s = kv[0], m = kv[1];
+    const levelCls = (m.mastery_level || 'not enough data').toLowerCase().replace(/\s+/g,'-');
+    return '<div class="mastery-card">'
+      + '<p class="m-subject">'+escapeHtml(s)+'</p>'
+      + '<span class="m-level '+levelCls+'">'+escapeHtml(m.mastery_level||'—')+'</span>'
+      + '<div class="m-row"><span>Confidence</span><span>'+(m.confidence!=null ? m.confidence+'/5' : '—')+'</span></div>'
+      + '<div class="m-row"><span>Completion rate</span><span>'+(m.completion_rate!=null ? m.completion_rate+'%' : '—')+'</span></div>'
+      + '<div class="m-row"><span>Exam readiness</span><span>'+(m.exam_readiness!=null ? m.exam_readiness+'%' : '—')+'</span></div>'
+      + '</div>';
+  }).join('');
+}
+async function loadAnalytics(){
+  try{
+    const res = await fetch(API_BASE + '/analytics');
+    if(!res.ok) throw new Error('analytics failed: ' + res.status);
+    const data = await res.json();
+
+    renderRing('ringFocus', 'ringFocusVal', data.focus_score, '');
+    renderRing('ringConsistency', 'ringConsistencyVal', data.consistency_score, '%');
+
+    const mEl = document.getElementById('momentumValue');
+    const mom = data.learning_momentum || {};
+    if(mom.trend === 'new' || mom.this_week == null){
+      mEl.textContent = mom.this_week != null ? mom.this_week + '% this week' : 'Not enough data';
+      mEl.className = 's-value';
+    } else {
+      const arrow = mom.trend === 'up' ? '↑' : mom.trend === 'down' ? '↓' : '→';
+      mEl.textContent = arrow + ' ' + Math.abs(mom.delta) + ' pts vs last week';
+      mEl.className = 's-value ' + (mom.trend === 'up' ? 'trend-up' : mom.trend === 'down' ? 'trend-down' : '');
+    }
+
+    const streak = data.study_streak || {current:0, longest:0};
+    document.getElementById('streakValue').innerHTML = '<span class="streak-flame">🔥</span> ' + streak.current + '-day streak' + (streak.longest > streak.current ? ' (best '+streak.longest+')' : '');
+
+    const burnoutEl = document.getElementById('burnoutValue');
+    burnoutEl.textContent = data.burnout_risk || '—';
+    burnoutEl.className = 's-value ' + (data.burnout_risk === 'High' ? 'trend-down' : data.burnout_risk === 'Low' ? 'trend-up' : '');
+
+    renderWeeklyBarChart(data.weekly_improvement || []);
+    renderConfidenceTrendChart(data.confidence_trend || {});
+    renderMasteryGrid(data.subject_mastery || {});
+  }catch(err){
+    console.error('Could not reach CHRONOS backend for analytics:', err);
+  }
+}
+
+/* =============== SUBJECT-SPECIFIC RECOMMENDATIONS =============== */
+async function loadSubjectRecommendations(){
+  const container = document.getElementById('subjectRecList');
+  if(!container) return;
+  try{
+    const profRes = await fetch(API_BASE + '/profile');
+    if(!profRes.ok){ return; }
+    const profData = await profRes.json();
+    const subjects = (profData.profile && profData.profile.subjects || []).map(function(s){ return s.name || s; }).filter(Boolean);
+    if(!subjects.length){ return; }
+    const results = await Promise.all(subjects.map(function(s){
+      return fetch(API_BASE + '/methods/for-subject/' + encodeURIComponent(s)).then(function(r){ return r.json(); });
+    }));
+    container.innerHTML = results.map(function(r){
+      const chips = (r.recommended||[]).map(function(m){ return '<span class="rec-chip">'+escapeHtml(m)+'</span>'; }).join('');
+      return '<div class="subject-rec-row"><span class="rec-subject">'+escapeHtml(r.subject)+'</span>'+chips+'</div>';
+    }).join('');
+  }catch(err){
+    console.error('Could not reach CHRONOS backend for subject recommendations:', err);
+  }
+}
+
+/* =============== ONBOARDING SCRIPT =============== */
+const steps = [
+  {
+    bot:"Hey — before we build your timetable, a few quick questions. When do you usually feel sharpest?",
+    chips:["Early morning","Afternoon","Late at night"],
+    field:"pf-chrono",
+    map:{"Early morning":"Morning-oriented","Afternoon":"Afternoon-oriented","Late at night":"Night-oriented"}
+  },
+  {
+    bot:"Good to know. Realistically, how long can you focus before you need a break?",
+    chips:["~15 min","~25 min","45+ min"],
+    field:"pf-attn",
+    map:{"~15 min":"~15 minutes","~25 min":"~25 minutes","45+ min":"45+ minutes"}
+  },
+  {
+    bot:"When a plan falls apart, what usually happens first?",
+    chips:["I get pulled onto my phone","I stop when it gets boring","I burn out after long sessions"],
+    field:"pf-fail",
+    map:{"I get pulled onto my phone":"Phone distraction","I stop when it gets boring":"Disengages when bored","I burn out after long sessions":"Session burnout"}
+  },
+  {
+    bot:"Last one — what are you working toward right now?",
+    chips:["Pass an exam","Finish a course","Build a long-term habit"],
+    field:"pf-goal",
+    map:{"Pass an exam":"Exam in 6 days","Finish a course":"Course completion","Build a long-term habit":"Long-term habit"}
+  }
+];
+const ruleMap = {
+  "I get pulled onto my phone":"If I open a distracting app mid-block, log it and shorten the next one.",
+  "I stop when it gets boring":"If I skip a block for feeling bored, swap the method before the next one.",
+  "I burn out after long sessions":"If I skip two days in a row, insert a lighter recovery day automatically."
+};
+const chronoIconKey = {"Morning-oriented":"chronoMorning","Afternoon-oriented":"chronoAfternoon","Night-oriented":"chronoNight"};
+const peakWindow = {"Morning-oriented":"08:15 – 09:30","Afternoon-oriented":"13:30 – 15:00","Night-oriented":"20:30 – 22:15"};
+
+/* =============== BACKEND WIRING =============== */
+// Point this at wherever `uvicorn main:app` is running.
+const API_BASE = window.CHRONOS_API_BASE || 'http://localhost:55000';
+
+// Built up live from onboarding answers, then sent to the backend as the
+// StudentProfile the plan is generated/reflowed from.
+const profile = { chronotype: null, attention: null, goal: null, failure: null };
+const onboardFieldMap = { 'pf-chrono':'chronotype', 'pf-attn':'attention', 'pf-fail':'failure', 'pf-goal':'goal' };
+
+let stepIndex = 0;
+let chosenFailReason = null;
+const chatLog = document.getElementById('chatLog');
+const chatChips = document.getElementById('chatChips');
+
+function showTyping(cb){
+  const t = document.createElement('div');
+  t.className = 'bubble-row bot';
+  t.innerHTML = '<span class="bot-avatar"><span></span></span><div class="bubble bot typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>';
+  chatLog.appendChild(t);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  setTimeout(function(){ t.remove(); cb(); }, 550);
+}
+
+function updateProgress(){
+  const label = document.getElementById('stepLabel');
+  const dots = document.querySelectorAll('.step-dots .dot');
+  if(stepIndex >= steps.length){
+    label.textContent = 'Profile complete';
+  } else {
+    label.textContent = 'Question ' + (stepIndex+1) + ' of ' + steps.length;
+  }
+  dots.forEach(function(d,i){ d.classList.toggle('done', i < stepIndex); });
+}
+
+function renderStep(){
+  showTyping(function(){
+    if(stepIndex >= steps.length){
+      addBubble("Got it — I've got enough to build today's plan, tuned to how you actually work.","bot");
+      const rule = ruleMap[chosenFailReason] || "Notify me if I miss two days in a row.";
+      const ruleEl = document.getElementById('pf-rule');
+      ruleEl.textContent = rule;
+      ruleEl.classList.add('filled');
+      document.getElementById('pf-rule-field').style.display = 'block';
+      chatChips.innerHTML = '<div class="cta-row"><button type="button" class="btn-primary" onclick="goToToday()">Build my plan</button></div>';
+      updateProgress();
+      return;
+    }
+    const s = steps[stepIndex];
+    let botText = s.bot;
+    if(stepIndex === 0 && window.CHRONOS_FIRST_NAME){
+      botText = botText.replace(/^Hey — /, 'Hey ' + window.CHRONOS_FIRST_NAME + ' — ');
+    }
+    addBubble(botText,"bot");
+    chatChips.innerHTML = '<div class="chip-row">' + s.chips.map(function(c){ return '<button type="button" class="chip" onclick="pick(\''+c.replace(/'/g,"\\'")+'\')">'+c+'</button>'; }).join('') + '</div>';
+    updateProgress();
+  });
+}
+function addBubble(text,who){
+  const row = document.createElement('div');
+  if(who === 'bot'){
+    row.className = 'bubble-row bot';
+    row.innerHTML = '<span class="bot-avatar"><span></span></span><div class="bubble bot"></div>';
+    row.querySelector('.bubble').textContent = text;
+  } else {
+    row.className = 'bubble-row user';
+    row.innerHTML = '<div class="bubble user"></div>';
+    row.querySelector('.bubble').textContent = text;
+  }
+  chatLog.appendChild(row);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+function pick(choice){
+  const s = steps[stepIndex];
+  addBubble(choice,"user");
+  const el = document.getElementById(s.field);
+  el.textContent = s.map[choice];
+  el.classList.add('filled');
+  if(onboardFieldMap[s.field]){ profile[onboardFieldMap[s.field]] = s.map[choice]; }
+  if(s.field === 'pf-fail'){ chosenFailReason = choice; }
+  if(s.field === 'pf-chrono'){
+    const mapped = s.map[choice];
+    document.getElementById('sidebarChronoText').textContent = mapped.toLowerCase();
+    document.getElementById('sidebarChronoIcon').innerHTML = icon(chronoIconKey[mapped], 13);
+    document.getElementById('sidebarPeakText').textContent = peakWindow[mapped];
+  }
+  stepIndex++;
+  renderStep();
+}
+async function goToToday(){
+  const thinkingDone = showThinking(THINKING_STEPS_GENERATE);
+  try{
+    const [res] = await Promise.all([
+      fetch(API_BASE + '/generate-plan', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ profile })
+      }),
+      thinkingDone
+    ]);
+    if(!res.ok) throw new Error('generate-plan failed: ' + res.status);
+    const data = await res.json();
+    blockData = data.plan;
+    originalPlan = JSON.parse(JSON.stringify(data.plan));
+    renderBlocks();
+    showToast(data.source === 'llm' ? 'Plan generated' : 'Plan generated (offline fallback)');
+
+    // Persist the onboarding "if X then Y" pre-commitment rule now that
+    // the profile has been saved server-side too.
+    const ruleText = ruleMap[chosenFailReason];
+    if(ruleText){
+      fetch(API_BASE + '/commitment-rule', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ trigger_type:'consecutive_skips', threshold:2, action:'notify', raw_text: ruleText })
+      }).catch(function(err){ console.error('Could not save commitment rule:', err); });
+    }
+  }catch(err){
+    console.error('Could not reach CHRONOS backend, keeping demo plan:', err);
+    document.getElementById('thinkingOverlay').classList.remove('open');
+    showToast('Backend unreachable — showing demo plan');
+    // blockData already holds the static demo plan defined below, so the
+    // screen still has something to show even with the backend offline.
+  }
+  document.querySelector('.nav-item[data-screen="today"]').click();
+}
+
+/* =============== AUTH / ACCOUNT GATE =============== */
+const ACCOUNT_KEY = 'chronos_account';
+let authMode = 'signup';
+let account = null;
+
+function setAuthMode(mode){
+  authMode = mode;
+  document.getElementById('tabSignup').classList.toggle('active', mode === 'signup');
+  document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+  document.getElementById('fieldName').style.display = mode === 'signup' ? 'block' : 'none';
+  document.getElementById('fieldConfirm').style.display = mode === 'signup' ? 'block' : 'none';
+  document.getElementById('authName').required = mode === 'signup';
+  document.getElementById('authConfirm').required = mode === 'signup';
+  document.getElementById('authTitle').textContent = mode === 'signup' ? "Let's build your Student Profile" : 'Welcome back';
+  document.getElementById('authSub').textContent = mode === 'signup'
+    ? 'Your account personalizes every timetable CHRONOS builds — no two students get the same plan.'
+    : 'Log in to pick up your timetable where you left off.';
+  document.getElementById('authSubmitBtn').textContent = mode === 'signup' ? 'Create account & start diagnostic' : 'Log in';
+  document.getElementById('authSwitch').innerHTML = mode === 'signup'
+    ? 'Already have an account? <a href="#" onclick="setAuthMode(\'login\');return false;">Log in</a>'
+    : 'New here? <a href="#" onclick="setAuthMode(\'signup\');return false;">Create an account</a>';
+  document.getElementById('authError').style.display = 'none';
+}
+
+function showAuthError(msg){
+  const el = document.getElementById('authError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+async function handleAuthSubmit(evt){
+  evt.preventDefault();
+  document.getElementById('authError').style.display = 'none';
+  const name = document.getElementById('authName').value.trim();
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const confirm = document.getElementById('authConfirm').value;
+  const btn = document.getElementById('authSubmitBtn');
+
+  if(!email || !password){ showAuthError('Enter your email and password.'); return false; }
+  if(authMode === 'signup'){
+    if(!name){ showAuthError('Tell us your name.'); return false; }
+    if(password.length < 6){ showAuthError('Password needs at least 6 characters.'); return false; }
+    if(password !== confirm){ showAuthError("Passwords don't match."); return false; }
+  }
+
+  btn.disabled = true;
+  const originalLabel = btn.textContent;
+  btn.textContent = authMode === 'signup' ? 'Creating account…' : 'Logging in…';
+
+  try{
+    const endpoint = authMode === 'signup' ? '/account' : '/account/login';
+    const body = authMode === 'signup' ? {name, email, password} : {email, password};
+    const res = await fetch(API_BASE + endpoint, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(function(){ return {}; });
+    if(!res.ok){
+      showAuthError(data.detail || 'Something went wrong — try again.');
+      btn.disabled = false; btn.textContent = originalLabel;
+      return false;
+    }
+    account = data.account;
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
+    await enterApp();
+  }catch(err){
+    console.error('Auth request failed:', err);
+    showAuthError('Could not reach the CHRONOS backend — is it running?');
+    btn.disabled = false; btn.textContent = originalLabel;
+  }
+  return false;
+}
+
+function hydrateProfileDisplay(p){
+  if(!p) return;
+  const set = function(id, val){
+    const el = document.getElementById(id);
+    if(el && val){ el.textContent = val; el.classList.add('filled'); }
+  };
+  set('pf-chrono', p.chronotype);
+  set('pf-attn', p.attention);
+  set('pf-fail', p.failure);
+  set('pf-goal', p.goal);
+  profile.chronotype = p.chronotype;
+  profile.attention = p.attention;
+  profile.goal = p.goal;
+  profile.failure = p.failure;
+  if(p.chronotype && chronoIconKey[p.chronotype]){
+    document.getElementById('sidebarChronoText').textContent = p.chronotype.toLowerCase();
+    document.getElementById('sidebarChronoIcon').innerHTML = icon(chronoIconKey[p.chronotype], 13);
+    document.getElementById('sidebarPeakText').textContent = peakWindow[p.chronotype] || '—';
+  }
+}
+
+async function enterApp(){
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('appRoot').style.display = 'grid';
+  const firstName = (account && account.name) ? account.name.split(' ')[0] : 'there';
+  window.CHRONOS_FIRST_NAME = firstName;
+
+  // Returning student with a saved profile skips straight back to Today
+  // instead of repeating the diagnostic interview.
+  try{
+    const profRes = await fetch(API_BASE + '/profile');
+    if(profRes.ok){
+      const profData = await profRes.json();
+      hydrateProfileDisplay(profData.profile);
+
+      let plan = null;
+      try{
+        const planRes = await fetch(API_BASE + '/plan');
+        if(planRes.ok){
+          const planData = await planRes.json();
+          if(planData.plan && planData.plan.length) plan = planData.plan;
+        }
+      }catch(e){ /* fall through to generating a fresh plan below */ }
+
+      if(!plan){
+        const genRes = await fetch(API_BASE + '/generate-plan', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ profile: profData.profile })
+        });
+        if(genRes.ok){ const genData = await genRes.json(); plan = genData.plan; }
+      }
+      if(plan){
+        blockData = plan;
+        originalPlan = JSON.parse(JSON.stringify(plan));
+        renderBlocks();
+      }
+      document.querySelector('.nav-item[data-screen="today"]').click();
+      showToast('Welcome back, ' + firstName);
+      return;
+    }
+  }catch(err){
+    console.error('Could not check for an existing profile:', err);
+  }
+  // No saved profile yet — start the diagnostic interview.
+  renderStep();
+}
+
+function logout(){
+  localStorage.removeItem(ACCOUNT_KEY);
+  account = null;
+  document.getElementById('appRoot').style.display = 'none';
+  document.getElementById('authScreen').style.display = 'flex';
+  setAuthMode('login');
+  document.getElementById('authForm').reset();
+}
+
+async function initAuth(){
+  const stored = localStorage.getItem(ACCOUNT_KEY);
+  if(stored){
+    try{ account = JSON.parse(stored); }catch(e){ account = null; }
+  }
+  if(account && account.email){
+    await enterApp();
+    return;
+  }
+  // No local session — check whether an account already exists on this
+  // backend (e.g. localStorage was cleared) so we default to Log in.
+  try{
+    const res = await fetch(API_BASE + '/account');
+    if(res.ok){
+      const data = await res.json();
+      setAuthMode('login');
+      document.getElementById('authEmail').value = data.account.email;
+    } else {
+      setAuthMode('signup');
+    }
+  }catch(err){
+    setAuthMode('signup');
+  }
+}
+
+/* =============== TODAY / BLOCKS =============== */
+const methodIconKey = {
+  "Spaced repetition":"methodSpaced",
+  "Active recall / retrieval practice":"methodRecall",
+  "Interleaving":"methodInterleave",
+  "Pomodoro / timeboxing":"methodPomodoro",
+  "Cornell note-taking":"methodCornell",
+  "Deep work / single-tasking blocks":"methodDeepWork",
+  "Feynman technique":"methodFeynman",
+  "Cognitive load management (chunking, worked examples)":"methodChunk",
+  "Chronotype-aligned scheduling":"methodChrono",
+  "Habit-loop / dopamine-driven consistency design":"methodHabit"
+};
+function iconKeyFor(source){ return methodIconKey[source] || "methodSpaced"; }
+function energyLabel(tier){ return tier==='high' ? 'peak energy' : tier==='med' ? 'steady' : 'low effort'; }
+
+// Static demo plan — used as the offline fallback if the backend can't be
+// reached (see goToToday()/applyReason() below), and as what's on screen
+// before onboarding finishes.
+let blockData = [
+  {time:"8:00 – 8:25", subject:"Calculus", method:"Active recall", energy:"high",
+   why:"Short 25-minute block because you said you lose focus around the 25-minute mark, using active recall because you're 6 days from a recall-heavy exam.",
+   signal:"Attention span: ~25 min · Goal: Calculus exam in 6 days", tag:"Retrieval practice", source:"Active recall / retrieval practice"},
+  {time:"9:00 – 9:45", subject:"Physics", method:"Feynman technique", energy:"high",
+   why:"Placed at your morning peak because Physics is your hardest subject right now — explaining concepts out loud works best when energy is highest.",
+   signal:"Chronotype: morning-oriented", tag:"Deep understanding", source:"Feynman technique"},
+  {time:"11:30 – 12:00", subject:"Reading", method:"Cornell notes", energy:"med",
+   why:"A lighter, structured task placed just before your midday dip, so a missed block here costs less.",
+   signal:"Energy curve: pre-lunch decline", tag:"Structured notes", source:"Cornell note-taking"},
+  {time:"2:00 – 2:25", subject:"History quiz", method:"Spaced repetition", energy:"low",
+   why:"Short and low-effort by design — this sits in your known post-lunch trough, so the method asks less of you here.",
+   signal:"Energy curve: post-lunch trough", tag:"Low-effort recall", source:"Spaced repetition"},
+  {time:"4:30 – 5:00", subject:"Chemistry", method:"Interleaving", energy:"med",
+   why:"Mixed problem types as your energy climbs back up — interleaving suits the rebound window better than single-topic drilling.",
+   signal:"Energy curve: afternoon rebound", tag:"Mixed practice", source:"Interleaving"},
+  {time:"7:00 – 7:25", subject:"Review", method:"Pomodoro + recall", energy:"high",
+   why:"Your evening secondary peak. A tight timeboxed review locks in today's Calculus session before it fades.",
+   signal:"Chronotype: secondary evening peak", tag:"Consolidation", source:"Pomodoro / timeboxing"}
+];
+// Deep copy of whatever the backend last returned for a full day, so
+// "Reset day" can restore it after a reflow — replaces the old
+// single-hardcoded-block approach now that the whole plan can change.
+let originalPlan = JSON.parse(JSON.stringify(blockData));
+const blocksRow = document.getElementById('blocksRow');
+let doneSet = new Set(); // indices of blocks marked done this session
+let currentWhyIndex = null;
+
+function updateDoneBadge(){
+  const badge = document.getElementById('doneBadge');
+  if(badge) badge.textContent = doneSet.size + ' of ' + blockData.length + ' blocks done';
+}
+
+function renderBlocks(){
+  blocksRow.innerHTML = blockData.map(function(b,i){
+    const doneCls = doneSet.has(i) ? ' block-done' : '';
+    return '<button type="button" class="block energy-'+b.energy+doneCls+'" data-i="'+i+'" onclick="openWhy('+i+')">'
+      + '<span class="adjusted-tag"><span class="dot"></span>adjusted</span>'
+      + (doneSet.has(i) ? '<span class="done-tag">✓ done</span>' : '')
+      + '<div class="block-top"><span class="method-glyph">'+icon(iconKeyFor(b.source),15)+'</span><span class="energy-tag">'+energyLabel(b.energy)+'</span></div>'
+      + '<div class="time">'+b.time+'</div>'
+      + '<div class="subject">'+b.subject+'</div>'
+      + '<div class="method">'+b.method+'</div>'
+      + '</button>';
+  }).join('');
+  markMatched();
+  updateDoneBadge();
+}
+renderBlocks();
+
+function openWhy(i){
+  currentWhyIndex = i;
+  const b = blockData[i];
+  document.getElementById('whyIcon').innerHTML = icon(iconKeyFor(b.source), 18);
+  document.getElementById('whyTag').textContent = b.tag;
+  document.getElementById('whyTitle').textContent = b.subject + ' — ' + b.method;
+  document.getElementById('whyTime').textContent = b.time;
+  document.getElementById('whyText').textContent = b.why;
+  document.getElementById('whySignal').textContent = b.signal;
+  document.getElementById('whySource').textContent = 'Retrieved from knowledge base entry — ' + b.source;
+  const markBtn = document.getElementById('whyMarkDone');
+  const doneNote = document.getElementById('whyDoneNote');
+  if(doneSet.has(i)){
+    markBtn.style.display = 'none';
+    doneNote.style.display = 'block';
+  } else {
+    markBtn.style.display = 'block';
+    doneNote.style.display = 'none';
+  }
+  document.getElementById('whyDrawer').classList.add('open');
+  document.getElementById('drawerOverlay').classList.add('open');
+}
+async function markDoneFromDrawer(){
+  if(currentWhyIndex === null) return;
+  const i = currentWhyIndex;
+  const b = blockData[i];
+  doneSet.add(i);
+  renderBlocks();
+  document.getElementById('whyMarkDone').style.display = 'none';
+  document.getElementById('whyDoneNote').style.display = 'block';
+  showToast(b.subject + ' marked done');
+  fireConfetti(doneSet.size === blockData.length ? 60 : 20);
+  try{
+    await fetch(API_BASE + '/session/log', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ subject: b.subject, status: 'completed', source: b.source || b.method, block_index: i, total_blocks: blockData.length })
+    });
+  }catch(err){
+    console.error('Could not reach CHRONOS backend to log completion:', err);
+  }
+}
+function closeWhy(){
+  document.getElementById('whyDrawer').classList.remove('open');
+  document.getElementById('drawerOverlay').classList.remove('open');
+}
+
+/* =============== MISSED SESSION / REFLOW =============== */
+function openReasonModal(){ document.getElementById('reasonModal').classList.add('open'); }
+const reasonLabels = {
+  distracted:"distracted by phone",
+  tired:"too tired",
+  boring:"topic felt boring",
+  time:"ran out of time",
+  overwhelmed:"felt overwhelmed"
+};
+async function applyReason(reason){
+  document.getElementById('reasonModal').classList.remove('open');
+  hideCoachNote();
+  showToast('Logged: ' + reasonLabels[reason]);
+
+  // Animate the adaptation: fade the old schedule out, run the CHRONOS
+  // Thinking sequence, then fade the new schedule back in.
+  blocksRow.classList.add('fading');
+  const thinkingDone = showThinking(THINKING_STEPS_REFLOW);
+
+  const prevPlan = JSON.parse(JSON.stringify(blockData));
+  try{
+    const [res] = await Promise.all([
+      fetch(API_BASE + '/reflow', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          profile,
+          missed_reason: reason,
+          current_plan: blockData,
+          missed_index: 2 // the demo always simulates missing the 11:30 Reading block
+        })
+      }),
+      thinkingDone
+    ]);
+    if(!res.ok) throw new Error('reflow failed: ' + res.status);
+    const data = await res.json();
+    blockData = data.plan;
+    blocksRow.classList.remove('fading');
+    renderBlocks();
+    let changed = 0;
+    blockData.forEach(function(b,i){
+      if(JSON.stringify(b) !== JSON.stringify(prevPlan[i])){
+        changed++;
+        const el = document.querySelector('.block[data-i="'+i+'"]');
+        if(el) el.classList.add('just-adjusted');
+      }
+    });
+    showCoachNote((coachMessages[reason] || 'I adjusted the rest of today based on what you just told me.') + (data.source==='fallback' ? ' (offline mode)' : ''));
+    renderAdaptationTrail(data.adaptation_steps);
+    showToast(changed + ' block' + (changed===1?'':'s') + ' adjusted');
+  }catch(err){
+    console.error('Could not reach CHRONOS backend, applying local fallback adjustment:', err);
+    await thinkingDone;
+    // Offline fallback so the demo still works with no network: mirrors
+    // what the backend's rule-based reflow does for this exact reason.
+    blockData[2].method = "Distraction-reduction · Pomodoro";
+    blockData[2].time = "11:30 – 11:45";
+    blockData[2].source = "Pomodoro / timeboxing";
+    blockData[2].tag = "Distraction-reduction";
+    blockData[2].signal = "Logged reason: " + reasonLabels[reason];
+    blockData[2].why = "Swapped after a logged '" + reasonLabels[reason] + "' — shorter blocks and a distraction-reduction technique surface whenever this reason repeats.";
+    blocksRow.classList.remove('fading');
+    renderBlocks();
+    const updated = document.querySelector('.block[data-i="2"]');
+    if(updated) updated.classList.add('just-adjusted');
+    showCoachNote((coachMessages[reason] || 'I adjusted the rest of today based on what you just told me.') + ' (offline mode — backend unreachable)');
+    showToast('Backend unreachable — applied local fallback adjustment');
+  }
+}
+function resetBlocks(){
+  blockData = JSON.parse(JSON.stringify(originalPlan));
+  doneSet = new Set();
+  renderBlocks();
+  showToast('Day reset');
+}
+function showToast(text){
+  const t = document.getElementById('toast');
+  document.getElementById('toastText').textContent = text;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+
+/* =============== METHODS — cross-reference today's plan =============== */
+function markMatched(){
+  const used = new Set(blockData.map(function(b){ return b.source; }));
+  document.querySelectorAll('.method-row').forEach(function(row){
+    row.classList.toggle('matched', used.has(row.dataset.method));
+  });
+}
+
+/* =============== DASHBOARD BRIEF — homepage overview =============== */
+async function loadDashboard(){
+  try{
+    const res = await fetch(API_BASE + '/dashboard');
+    if(!res.ok) throw new Error('dashboard failed: ' + res.status);
+    const data = await res.json();
+
+    const firstName = data.name || window.CHRONOS_FIRST_NAME || 'there';
+    document.getElementById('todayGreeting').textContent = 'Good to see you, ' + firstName;
+
+    if(data.morning_briefing && data.morning_briefing.length){
+      document.getElementById('briefingCard').style.display = 'block';
+      document.getElementById('briefingLines').innerHTML = data.morning_briefing.map(function(line){
+        return '<p>' + escapeHtml(line) + '</p>';
+      }).join('');
+    }
+
+    const y = data.yesterday || {completed:0, skipped:0, total:0};
+    document.getElementById('briefYesterdayValue').textContent = y.total ? (y.completed + ' / ' + y.total) : '—';
+    document.getElementById('briefYesterdaySub').textContent = y.total
+      ? (y.completed + ' of ' + y.total + ' sessions completed')
+      : 'No sessions logged yet';
+
+    const score = typeof data.focus_score === 'number' ? data.focus_score : 70;
+    document.getElementById('briefFocusValue').textContent = score;
+    const circumference = 119.4;
+    document.getElementById('focusRingFill').style.strokeDashoffset = circumference * (1 - score/100);
+
+    const changesList = document.getElementById('briefChangesList');
+    if(data.overnight_changes && data.overnight_changes.length){
+      changesList.innerHTML = data.overnight_changes.map(function(msg){
+        return '<div class="change-item"><span class="dot"></span><span>'+escapeHtml(msg)+'</span></div>';
+      }).join('');
+      // Lead with the most recent overnight change as a coach note too,
+      // so it isn't buried in a small card no one taps into.
+      showCoachNote(data.overnight_changes[0]);
+      renderAdaptationTrail(data.adaptation_steps);
+      if(data.pattern_check && data.pattern_check.plan){
+        blockData = data.pattern_check.plan;
+        originalPlan = JSON.parse(JSON.stringify(data.pattern_check.plan));
+        renderBlocks();
+      }
+    } else {
+      changesList.innerHTML = '<p class="brief-sub">Nothing yet — your plan hasn\'t needed an overnight adjustment.</p>';
+      renderAdaptationTrail(null);
+    }
+  }catch(err){
+    console.error('Could not reach CHRONOS backend for dashboard:', err);
+  }
+}
+
+/* =============== EVENING REFLECTION =============== */
+async function openEveningReflection(){
+  document.getElementById('eveningOverlay').classList.add('open');
+  try{
+    const res = await fetch(API_BASE + '/evening-reflection');
+    if(!res.ok) throw new Error('evening-reflection failed: ' + res.status);
+    const data = await res.json();
+
+    document.getElementById('eveningProgress').textContent = data.progress_summary;
+
+    const confEl = document.getElementById('eveningConfidence');
+    if(data.confidence_changes && data.confidence_changes.length){
+      confEl.innerHTML = data.confidence_changes.map(function(c){
+        const arrow = c.direction === 'up' ? '<span class="arrow-up">▲</span>' : c.direction === 'down' ? '<span class="arrow-down">▼</span>' : '<span>—</span>';
+        const detail = c.previous !== null ? (c.previous + ' → ' + c.rating) : (c.rating + '/5 (first rating)');
+        return '<div class="evening-conf-row">'+arrow+'<span>'+escapeHtml(c.subject)+': '+detail+'</span></div>';
+      }).join('');
+    } else {
+      confEl.innerHTML = '<p style="font-size:13.5px;color:var(--text-muted);">No confidence logged today.</p>';
+    }
+
+    document.getElementById('eveningTomorrow').innerHTML = (data.tomorrow_preview || []).map(function(line){
+      return '<p>' + escapeHtml(line) + '</p>';
+    }).join('');
+  }catch(err){
+    console.error('Could not reach CHRONOS backend for evening-reflection:', err);
+    document.getElementById('eveningProgress').textContent = 'Backend unreachable — try again later.';
+  }
+}
+function closeEveningReflection(){
+  document.getElementById('eveningOverlay').classList.remove('open');
+}
+
+/* =============== WEEKLY COACHING REPORT =============== */
+async function loadWeeklyReport(){
+  try{
+    const res = await fetch(API_BASE + '/weekly-report');
+    if(!res.ok) throw new Error('weekly-report failed: ' + res.status);
+    const data = await res.json();
+
+    document.getElementById('weeklyWins').innerHTML = (data.wins || []).map(function(w){
+      return '<li>' + escapeHtml(w) + '</li>';
+    }).join('');
+    document.getElementById('weeklyChallenge').textContent = data.biggest_challenge;
+    document.getElementById('weeklyStrategy').textContent = data.recommended_strategy;
+
+    const readinessEl = document.getElementById('weeklyReadiness');
+    const subjects = Object.keys(data.exam_readiness || {});
+    if(subjects.length){
+      readinessEl.innerHTML = subjects.map(function(s){
+        const pct = data.exam_readiness[s];
+        return '<div class="readiness-row"><span class="r-subject">'+escapeHtml(s)+'</span><div class="r-bar-track"><div class="r-bar-fill" style="width:'+pct+'%"></div></div><span class="r-pct">'+pct+'%</span></div>';
+      }).join('');
+    } else {
+      readinessEl.innerHTML = '<p style="font-size:13.5px;color:var(--text-muted);">No subjects to estimate yet.</p>';
+    }
+  }catch(err){
+    console.error('Could not reach CHRONOS backend for weekly-report:', err);
+  }
+}
+
+/* =============== RETRO — tap-to-rate today's confidence =============== */
+const confLevels = [30,50,65,80,95];
+rewireConfBars();
+
+async function loadRetro(){
+  try{
+    const res = await fetch(API_BASE + '/retro');
+    if(!res.ok) throw new Error('retro failed: ' + res.status);
+    const data = await res.json();
+
+    const notesEl = document.getElementById('retroNotes');
+    notesEl.innerHTML = data.notes.map(function(n){ return escapeHtml(n); }).join('<br><br>');
+
+    const tryNextEl = document.getElementById('retroTryNext');
+    const swapNote = data.notes.find(function(n){ return n.toLowerCase().includes('worth a method swap'); });
+    if(swapNote){
+      tryNextEl.style.display = 'inline-flex';
+      tryNextEl.textContent = 'Worth a look: ' + swapNote.split(' — ')[0];
+    } else {
+      tryNextEl.style.display = 'none';
+    }
+
+    const confRows = document.getElementById('confRows');
+    const subjects = Object.keys(data.confidence_by_subject);
+    if(subjects.length){
+      confRows.innerHTML = subjects.map(function(subject){
+        const ratings = data.confidence_by_subject[subject];
+        const bars = ratings.map(function(r, i){
+          const isLast = i === ratings.length - 1;
+          return '<div class="conf-bar'+(isLast ? ' today' : '')+'" data-subject="'+escapeHtml(subject)+'"><div class="fill" style="height:'+(r/5*100)+'%"></div></div>';
+        }).join('');
+        return '<div class="conf-row"><div class="conf-label">'+escapeHtml(subject)+'</div><div class="conf-bars">'+bars+'</div></div>';
+      }).join('');
+      rewireConfBars();
+    }
+  }catch(err){
+    console.error('Could not reach CHRONOS backend for retro:', err);
+  }
+}
+
+/* =============== LEARNING DNA =============== */
+async function loadLearningDNA(){
+  try{
+    const res = await fetch(API_BASE + '/learning-dna');
+    if(!res.ok) throw new Error('learning-dna failed: ' + res.status);
+    const data = await res.json();
+
+    document.getElementById('dnaChrono').textContent = data.chronotype || '—';
+    document.getElementById('dnaAttention').textContent = data.attention || '—';
+    document.getElementById('dnaStyle').textContent = data.learning_style || '—';
+    document.getElementById('dnaConsistency').textContent = typeof data.consistency === 'number' ? data.consistency + '%' : 'Not enough data yet';
+    document.getElementById('dnaFocus').textContent = typeof data.focus_level === 'number' ? data.focus_level + ' / 100' : '—';
+    document.getElementById('dnaMethods').textContent = (data.preferred_methods && data.preferred_methods.length) ? data.preferred_methods.join(', ') : 'Not enough completed sessions yet';
+    document.getElementById('dnaWeakness').textContent = data.biggest_weakness || 'Not enough data yet';
+
+    const burnoutEl = document.getElementById('dnaBurnout');
+    burnoutEl.textContent = data.burnout_risk || '—';
+    burnoutEl.className = 'value ' + (data.burnout_risk === 'High' ? 'risk-high' : data.burnout_risk === 'Medium' ? 'risk-medium' : 'risk-low');
+  }catch(err){
+    console.error('Could not reach CHRONOS backend for learning-dna:', err);
+  }
+}
+
+/* =============== AI TIMELINE =============== */
+function formatTimelineDayLabel(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  if(isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
+}
+const timelineIcons = {
+  plan_created: '🧠', missed_session: '⚠️', method_switch: '🔧',
+  confidence_change: '📈', retro_generated: '📊', commitment_rule: '🎯',
+  pattern_morning: '🌅', pattern_distracted: '📱'
+};
+async function loadTimeline(){
+  try{
+    const res = await fetch(API_BASE + '/timeline');
+    if(!res.ok) throw new Error('timeline failed: ' + res.status);
+    const data = await res.json();
+    const container = document.getElementById('timelineDays');
+    if(!data.days || !data.days.length){
+      container.innerHTML = '<p class="timeline-empty">Nothing logged yet — build a plan and log a session or two to start the timeline.</p>';
+      return;
+    }
+    container.innerHTML = data.days.slice().reverse().map(function(day){
+      const events = day.events.map(function(e){
+        const icon = timelineIcons[e.event_type] || '•';
+        return '<div class="timeline-event"><span class="t-time">'+icon+' '+e.time+'</span><span class="t-msg">'+escapeHtml(e.message)+'</span></div>';
+      }).join('');
+      return '<div class="timeline-day"><div class="timeline-day-label">'+formatTimelineDayLabel(day.date)+'</div><div class="timeline-day-events">'+events+'</div></div>';
+    }).join('');
+  }catch(err){
+    console.error('Could not reach CHRONOS backend for timeline:', err);
+  }
+}
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+function rewireConfBars(){
+  document.querySelectorAll('.conf-bar.today').forEach(function(bar){
+    let idx = 2;
+    bar.addEventListener('click', async function(){
+      idx = (idx+1) % confLevels.length;
+      bar.querySelector('.fill').style.height = confLevels[idx] + '%';
+      const subject = bar.dataset.subject;
+      const rating = Math.round((idx+1) / confLevels.length * 5) || 1;
+      try{
+        await fetch(API_BASE + '/confidence', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ subject, rating })
+        });
+        showToast(subject + ' confidence logged');
+      }catch(err){
+        console.error('Could not reach CHRONOS backend to log confidence:', err);
+        showToast('Backend unreachable — confidence not saved');
+      }
+    });
+  });
+}
+
+/* Everything above is defined now — safe to check for a session and
+   decide whether to show the auth gate, the diagnostic, or Today. */
+initAuth();
+
+</script>
+</body>
+</html>
