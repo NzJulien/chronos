@@ -23,28 +23,71 @@ import os
 import re
 import json
 import math
+import random
 import hashlib
 import binascii
+import uuid
 from datetime import datetime, date, timedelta
 from collections import Counter
 from typing import List, Optional, Dict, Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
 import storage
+import failure_engine
 
 load_dotenv()
 storage.init_db()
 
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+# --------------------------------------------------------------------------
+# Session management for multi-user support
+# --------------------------------------------------------------------------
+# Session storage now persists across server restarts via storage layer
 
+def create_session(user_id: str, account_data: Dict[str, Any]) -> str:
+    """Create a new session and return session token"""
+    session_token = str(uuid.uuid4())
+    storage.save_session(session_token, user_id, account_data)
+    return session_token
+
+def get_session_from_token(session_token: str) -> Optional[Dict[str, Any]]:
+    """Validate session token and return session data"""
+    return storage.get_session(session_token)
+
+def invalidate_session(session_token: str) -> None:
+    """Remove session token"""
+    storage.delete_session(session_token)
+
+async def get_current_user(session_token: str = Header(..., alias="X-Session-Token")) -> Dict[str, Any]:
+    """Dependency to get current user from session token"""
+    session = get_session_from_token(session_token)
+    if not session:
+        raise HTTPException(status_code=401, detail="Invalid or expired session")
+    return session
+
+async def get_current_user_id(session_token: str = Header(..., alias="X-Session-Token")) -> str:
+    """Dependency to get current user_id from session token"""
+    session = get_session_from_token(session_token)
+    if not session:
+        raise HTTPException(status_code=401, detail="Invalid or expired session")
+    return session["user_id"]
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+
+# Legacy Gemini client for old profile-based endpoints (/generate-plan, /reflow, /check-patterns)
+# Note: New Learning DNA endpoints use ai_client.py instead
 client = None
-if OPENAI_API_KEY:
-    from openai import OpenAI
-    client = OpenAI(api_key=OPENAI_API_KEY)
+if GEMINI_API_KEY:
+    try:
+        import google.generativeai as genai
+        genai.configure(api_key=GEMINI_API_KEY)
+        client = genai.GenerativeModel('gemini-flash-latest')
+    except Exception as e:
+        print(f"Could not initialize Gemini client: {e}")
+        client = None
 
 app = FastAPI(title="CHRONOS API", description="Adaptive study-science engine")
 
@@ -57,6 +100,31 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# --------------------------------------------------------------------------
+# REDESIGN (v2): everything under intelligence_api.py is the new Learning
+# DNA architecture — adaptive onboarding, DNA-driven plan generation,
+# the adaptive engine, failure diagnosis, predictions, and personalized
+# dashboard insights. It's mounted as a router instead of merged line-by-
+# -line into this file so the old profile-based endpoints below
+# (/profile, /generate-plan, /reflow) keep working unmodified for anyone
+# who onboarded before the redesign shipped — once a student completes
+# POST /onboarding/start -> /onboarding/answer*, a learning_dna row exists
+# for them and the frontend should switch to the /onboarding/*, /plan/*,
+# /session/log-v2, /confidence-v2, /dashboard/insights and /predictions
+# endpoints instead. See intelligence_api.py's module docstring for the
+# full new endpoint list.
+# --------------------------------------------------------------------------
+import intelligence_api
+app.include_router(intelligence_api.router)
+
+# --------------------------------------------------------------------------
+# Conversational coach chat (see chat_api.py / chat_engine.py). Also its
+# own router for the same reason intelligence_api is: it reads/writes the
+# Learning DNA and plan, but doesn't touch any endpoint already below.
+# --------------------------------------------------------------------------
+import chat_api
+app.include_router(chat_api.router)
 
 # --------------------------------------------------------------------------
 # Password hashing — PBKDF2-SHA256 with a per-account random salt.
@@ -241,6 +309,77 @@ REASON_TO_TIMELINE = {
     "overwhelmed": "Chunked the remaining material",
 }
 
+# --------------------------------------------------------------------------
+# Coach voice — several phrasings per skip reason (instead of one fixed
+# line) so the note actually references the subject that was missed and
+# doesn't read identically every time the same reason gets logged. A
+# repeat-aware variant kicks in once a reason has recurred, so the coach
+# sounds like it's noticing a pattern rather than repeating itself.
+# --------------------------------------------------------------------------
+COACH_MESSAGE_TEMPLATES: Dict[str, List[str]] = {
+    "distracted": [
+        "I noticed you got pulled onto your phone during {subject}. I've shortened your remaining blocks and switched to tightly timeboxed Pomodoro sprints so there's less room to drift.",
+        "Phone pulled you away from {subject} — I've cut the remaining blocks down to sharper, timed sprints to make drifting harder.",
+        "That {subject} block lost you to your phone. Shorter, timeboxed sprints are in for what's left of today.",
+    ],
+    "tired": [
+        "I noticed you're running low on energy for {subject}. I've moved your harder subjects to when you're normally sharper and lightened what's left of today.",
+        "Energy's dipping and {subject} took the hit — I've pushed the demanding material to a sharper window and eased up on the rest of today.",
+        "Low energy during {subject} — I've lightened today's remaining load and resequenced around your better hours.",
+    ],
+    "boring": [
+        "I noticed you were losing focus on {subject}. I've replaced passive reading with Active Recall — testing yourself tends to hold attention that re-reading doesn't.",
+        "{subject} wasn't holding your attention, so I swapped in Active Recall for the rest of it — self-testing usually beats re-reading for staying engaged.",
+        "Focus slipped on {subject} — passive review is out, retrieval practice is in for what's left.",
+    ],
+    "time": [
+        "I noticed you ran out of time on {subject}. I've trimmed and shortened what's left today so the rest of the day is actually realistic.",
+        "Time ran short on {subject} — I've cut the remaining blocks down to something that actually fits in the day you have left.",
+        "{subject} ate more time than planned, so I've trimmed the rest of today to keep it realistic.",
+    ],
+    "overwhelmed": [
+        "I noticed {subject} felt like a lot at once. I've broken what's left into smaller chunks so no single block asks too much of you.",
+        "{subject} felt overwhelming, so I've split the remaining material into smaller, more manageable chunks.",
+        "That was a lot to take in during {subject} — smaller chunks are in for the rest of today.",
+    ],
+}
+
+COACH_MESSAGE_REPEAT_SUFFIXES = [
+    " This is the {count} time this has come up — worth locking in the new approach rather than treating it as one-off.",
+    " That's the {count} time this has happened now, so I'm keeping this adjustment in place rather than reverting.",
+]
+
+
+_CAUSE_TO_LEGACY_REASON = {
+    "attention_leak": "distracted",
+    "low_energy_mistiming": "tired",
+    "passive_engagement": "boring",
+    "unrealistic_session_length": "time",
+    "cognitive_overload": "overwhelmed",
+}
+
+
+def generate_coach_message(reason: str, subject: Optional[str] = None, repeat_count: int = 0) -> str:
+    """Pick a personalized, non-repetitive coach note for a given skip
+    reason (now free text, not a picked key) filling in the actual
+    subject that was missed. Free text is classified via failure_engine
+    into one of the underlying causes and mapped to the matching legacy
+    template set when one exists; anything that doesn't map (or is
+    unclassified) gets a general acknowledgment rather than silence.
+    `repeat_count` is how many times this same underlying cause has been
+    logged before (including this one) — 2+ appends a line acknowledging
+    the pattern."""
+    legacy_key = reason if reason in COACH_MESSAGE_TEMPLATES else _CAUSE_TO_LEGACY_REASON.get(failure_engine.classify(reason))
+    templates = COACH_MESSAGE_TEMPLATES.get(legacy_key)
+    if not templates:
+        return "I adjusted the rest of today based on what you just told me."
+    message = random.choice(templates).format(subject=subject or "that block")
+    if repeat_count >= 2:
+        ordinal = f"{repeat_count}rd" if repeat_count == 3 else f"{repeat_count}th" if repeat_count > 3 else f"{repeat_count}nd"
+        message += random.choice(COACH_MESSAGE_REPEAT_SUFFIXES).format(count=ordinal)
+    return message
+
+
 DEFAULT_SUBJECTS = ["Calculus", "Physics", "Reading", "History", "Chemistry", "Review"]
 
 LEARNING_STYLES = ["Visual", "Reading/Writing", "Practice-based", "Discussion-based"]
@@ -261,9 +400,10 @@ class StudentProfile(BaseModel):
 
 
 def subject_names(profile: StudentProfile) -> List[str]:
-    """Defensive extraction: handles dicts, plain strings, or missing data."""
+    """Defensive extraction: handles dicts, plain strings, or missing data.
+    Returns empty list if no subjects provided - no default fallback."""
     if not profile.subjects:
-        return list(DEFAULT_SUBJECTS)
+        return []
     names = []
     for s in profile.subjects:
         if isinstance(s, dict):
@@ -272,7 +412,7 @@ def subject_names(profile: StudentProfile) -> List[str]:
             n = str(s)
         if n:
             names.append(n)
-    return names or list(DEFAULT_SUBJECTS)
+    return names
 
 
 def subject_exam_dates(profile: StudentProfile) -> Dict[str, str]:
@@ -379,7 +519,7 @@ class GeneratePlanRequest(BaseModel):
 
 class ReflowRequest(BaseModel):
     profile: StudentProfile
-    missed_reason: str  # one of REASON_LABELS keys
+    missed_reason: str  # free text — what the student actually typed about why they skipped
     current_plan: Optional[List[PlanBlock]] = None
     missed_index: Optional[int] = None  # which block in current_plan was missed
 
@@ -387,7 +527,7 @@ class ReflowRequest(BaseModel):
 class SessionLogRequest(BaseModel):
     subject: str
     status: str  # "completed" | "skipped"
-    reason: Optional[str] = None  # one of REASON_LABELS keys, if skipped
+    reason: Optional[str] = None  # free text, if skipped
     block_index: Optional[int] = None  # optional: which of today's blocks, for time_slot inference
     total_blocks: Optional[int] = None
     source: Optional[str] = None  # method/knowledge-base name used for this block, if known
@@ -448,16 +588,8 @@ def _get_method_embeddings() -> Optional[Dict[str, List[float]]]:
     global _METHOD_EMBEDDINGS
     if _METHOD_EMBEDDINGS is not None:
         return _METHOD_EMBEDDINGS
-    if not client:
-        return None
-    try:
-        texts = [_method_text(m) for m in METHODS_DB]
-        resp = client.embeddings.create(model="text-embedding-3-small", input=texts)
-        _METHOD_EMBEDDINGS = {METHODS_DB[i]["name"]: resp.data[i].embedding for i in range(len(METHODS_DB))}
-    except Exception as e:
-        print(f"[rag] failed to embed method knowledge base, using keyword fallback: {e}")
-        _METHOD_EMBEDDINGS = None
-    return _METHOD_EMBEDDINGS
+    # Gemini doesn't support embeddings API in the same way as OpenAI, so we skip this and use keyword fallback
+    return None
 
 
 def _keyword_score(query: str, text: str) -> float:
@@ -471,20 +603,8 @@ def _keyword_score(query: str, text: str) -> float:
 def retrieve_methods(query: str, k: int = 6) -> List[dict]:
     """Return the top-k METHODS_DB entries most relevant to `query`
     (typically built from the student's failure pattern, goal, and
-    learning style). Semantic search via embeddings when available,
-    keyword-overlap otherwise — this is the RAG step: retrieval happens
-    per-student, on demand, instead of being baked into a static prompt."""
-    embeddings = _get_method_embeddings()
-    if embeddings and client:
-        try:
-            q_resp = client.embeddings.create(model="text-embedding-3-small", input=[query])
-            q_vec = q_resp.data[0].embedding
-            scored = [(m, _cosine(q_vec, embeddings[m["name"]])) for m in METHODS_DB]
-            scored.sort(key=lambda x: x[1], reverse=True)
-            return [m for m, _ in scored[:k]]
-        except Exception as e:
-            print(f"[rag] query embedding failed, using keyword fallback: {e}")
-
+    learning style). Uses keyword-overlap scoring for method retrieval
+    since Gemini doesn't support embeddings in the same way as OpenAI."""
     scored = [(m, _keyword_score(query, _method_text(m))) for m in METHODS_DB]
     scored.sort(key=lambda x: x[1], reverse=True)
     top = [m for m, s in scored if s > 0][:k]
@@ -494,11 +614,11 @@ def retrieve_methods(query: str, k: int = 6) -> List[dict]:
     return top
 
 
-def _retrieval_query(profile: StudentProfile, extra_context: str = "") -> str:
+def _retrieval_query(profile: StudentProfile, user_id: str = storage.DEFAULT_USER, extra_context: str = "") -> str:
     q = f"Failure pattern: {profile.failure}. Goal: {profile.goal}."
     if profile.learning_style:
         q += f" Learning style: {profile.learning_style}."
-    conf = latest_confidence_by_subject()
+    conf = latest_confidence_by_subject(user_id)
     low_conf_subjects = [s for s, c in conf.items() if c <= 2]
     if low_conf_subjects:
         q += f" Low self-rated confidence in {', '.join(low_conf_subjects)} — needs more review, active recall, and practice."
@@ -510,10 +630,10 @@ def _retrieval_query(profile: StudentProfile, extra_context: str = "") -> str:
 # --------------------------------------------------------------------------
 # Plan generation — LLM path
 # --------------------------------------------------------------------------
-def build_prompt(profile: StudentProfile, extra_context: str = "") -> str:
-    conf = latest_confidence_by_subject()
+def build_prompt(profile: StudentProfile, user_id: str = storage.DEFAULT_USER, extra_context: str = "") -> str:
+    conf = latest_confidence_by_subject(user_id)
     subjects = weighted_subjects(subject_names(profile), conf, slots=6)
-    retrieved = retrieve_methods(_retrieval_query(profile, extra_context), k=6)
+    retrieved = retrieve_methods(_retrieval_query(profile, user_id, extra_context), k=6)
     retrieved_block = "\n".join(f"- {m['name']}: suits {m['suits']}; solves {m['solves']}" for m in retrieved)
     learning_line = f"- Learning preference: {profile.learning_style}\n" if profile.learning_style else ""
     subject_hint_lines = "\n".join(
@@ -563,13 +683,14 @@ Return ONLY a raw JSON object (no markdown fences, no commentary) of this exact 
 
 
 def call_llm(prompt: str) -> List[dict]:
-    completion = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=[{"role": "system", "content": prompt}],
-        temperature=0.7,
-        response_format={"type": "json_object"},
+    response = client.generate_content(
+        prompt,
+        generation_config={
+            "temperature": 0.7,
+            "response_mime_type": "application/json"
+        }
     )
-    raw = completion.choices[0].message.content
+    raw = response.text
     parsed = json.loads(raw)
     blocks = parsed.get("blocks", parsed if isinstance(parsed, list) else [])
     return blocks
@@ -616,8 +737,8 @@ def _block_len_minutes(attention: str) -> int:
     return 25
 
 
-def fallback_plan(profile: StudentProfile, missed_reason: Optional[str] = None) -> List[dict]:
-    confidence = latest_confidence_by_subject()
+def fallback_plan(profile: StudentProfile, user_id: str = storage.DEFAULT_USER, missed_reason: Optional[str] = None) -> List[dict]:
+    confidence = latest_confidence_by_subject(user_id)
     subjects = weighted_subjects(subject_names(profile), confidence, slots=6)
 
     chrono = _chrono_key(profile.chronotype)
@@ -628,7 +749,7 @@ def fallback_plan(profile: StudentProfile, missed_reason: Optional[str] = None) 
     # fixed hardcoded list, so it's tuned to this student's failure
     # pattern / goal / learning style even offline.
     reason_key = missed_reason or profile.failure.lower()
-    retrieved = retrieve_methods(_retrieval_query(profile), k=6)
+    retrieved = retrieve_methods(_retrieval_query(profile, user_id), k=6)
     methods_cycle = [m["name"] for m in retrieved]
     for name in METHOD_NAMES:
         if len(methods_cycle) >= 6:
@@ -702,17 +823,17 @@ def fallback_plan(profile: StudentProfile, missed_reason: Optional[str] = None) 
     return blocks
 
 
-def build_plan(profile: StudentProfile, extra_context: str = "", missed_reason: Optional[str] = None) -> (List[dict], str):
+def build_plan(profile: StudentProfile, user_id: str = storage.DEFAULT_USER, extra_context: str = "", missed_reason: Optional[str] = None) -> (List[dict], str):
     """Shared LLM-then-fallback path used by /generate-plan, /reflow, and
     /check-patterns, so all three behave identically and can't drift."""
     if client:
         try:
-            prompt = build_prompt(profile, extra_context=extra_context)
+            prompt = build_prompt(profile, user_id, extra_context=extra_context)
             blocks = normalize_blocks(call_llm(prompt))
             return blocks, "llm"
         except Exception as e:
             print(f"[build_plan] LLM call failed, using fallback: {e}")
-    blocks = fallback_plan(profile, missed_reason=missed_reason)
+    blocks = fallback_plan(profile, user_id, missed_reason=missed_reason)
     return blocks, "fallback"
 
 
@@ -789,7 +910,7 @@ def check_patterns(user_id: str = storage.DEFAULT_USER) -> Dict[str, Any]:
     logs = storage.get_session_log(user_id)
     skipped = [l for l in logs if l["status"] == "skipped"]
     morning_misses = [l for l in skipped if l.get("time_slot") == "morning"]
-    distracted_misses = [l for l in skipped if l.get("reason") == "distracted"]
+    distracted_misses = [l for l in skipped if l.get("reason") and failure_engine.classify(l["reason"]) == "attention_leak"]
 
     kind, reason_key, human_note = None, None, None
     if len(morning_misses) >= 3:
@@ -812,7 +933,7 @@ def check_patterns(user_id: str = storage.DEFAULT_USER) -> Dict[str, Any]:
     profile = StudentProfile(**profile_data)
 
     extra_context = f"IMPORTANT: Proactive pattern detected — {human_note} Adjust the plan accordingly without the student having to ask."
-    blocks, source = build_plan(profile, extra_context=extra_context, missed_reason=reason_key)
+    blocks, source = build_plan(profile, user_id, extra_context=extra_context, missed_reason=reason_key)
     storage.save_plan(blocks, user_id)
     storage.add_notification(human_note, kind=kind, user_id=user_id)
     storage.add_timeline_event(kind, human_note, user_id=user_id)
@@ -906,14 +1027,14 @@ def compute_focus_score(user_id: str = storage.DEFAULT_USER) -> int:
     return max(0, min(100, round(score)))
 
 
-def build_morning_briefing(y_completed: int, y_total: int, account: Optional[Dict[str, Any]]) -> List[str]:
+def build_morning_briefing(y_completed: int, y_total: int, account: Optional[Dict[str, Any]], user_id: str = storage.DEFAULT_USER) -> List[str]:
     """Short, spoken-feeling lines for the top of the Today screen —
     'Good morning', hardest task today, yesterday's outcome, plan status —
     instead of the student having to piece that together from the grid."""
     first_name = account["name"].split(" ")[0] if account and account.get("name") else None
     lines = [f"Good morning{', ' + first_name if first_name else ''}."]
 
-    plan = storage.get_plan()
+    plan = storage.get_plan(user_id)
     if plan:
         hardest = next((b for b in plan if b.get("energy") == "high"), plan[0])
         lines.append(f"Today's most demanding task is {hardest.get('subject', 'your first block')}.")
@@ -930,16 +1051,16 @@ def build_morning_briefing(y_completed: int, y_total: int, account: Optional[Dic
 
 
 @app.get("/dashboard")
-async def dashboard():
+async def dashboard(user_id: str = Depends(get_current_user_id)):
     """Meant to be called once when the Today screen loads. Runs the same
     proactive pattern check /check-patterns exposes (so a reflow triggered
     overnight is picked up here too), then bundles yesterday's outcomes,
     today's focus score, a morning briefing, and a plain-language list of
     whatever changed overnight so the homepage can lead with that instead
     of just a bare timetable."""
-    pattern_result = check_patterns()
+    pattern_result = check_patterns(user_id)
 
-    logs = storage.get_session_log()
+    logs = storage.get_session_log(user_id)
     today = date.today().isoformat()
     yesterday = (date.today() - timedelta(days=1)).isoformat()
     y_logs = [l for l in logs if l["ts"].startswith(yesterday)]
@@ -947,11 +1068,11 @@ async def dashboard():
     y_skipped = sum(1 for l in y_logs if l["status"] == "skipped")
     y_total = y_completed + y_skipped
 
-    account = storage.get_account()
-    unseen = storage.get_notifications(unseen_only=True)
+    account = storage.get_account(user_id)
+    unseen = storage.get_notifications(unseen_only=True, user_id=user_id)
     overnight_changes = [n["message"] for n in unseen]
     if unseen:
-        storage.mark_notifications_seen()
+        storage.mark_notifications_seen(user_id)
 
     return {
         "name": account["name"].split(" ")[0] if account and account.get("name") else None,
@@ -960,11 +1081,11 @@ async def dashboard():
             "skipped": y_skipped,
             "total": y_total,
         },
-        "focus_score": compute_focus_score(),
+        "focus_score": compute_focus_score(user_id),
         "overnight_changes": overnight_changes,
         "pattern_check": pattern_result,
         "adaptation_steps": pattern_result.get("adaptation_steps", []),
-        "morning_briefing": build_morning_briefing(y_completed, y_total, account),
+        "morning_briefing": build_morning_briefing(y_completed, y_total, account, user_id),
     }
 
 
@@ -992,7 +1113,7 @@ def burnout_risk(user_id: str = storage.DEFAULT_USER) -> str:
     logs = storage.get_session_log(user_id)
     streak = storage.get_recent_skip_streak(user_id)
     skipped = [l for l in logs if l["status"] == "skipped"]
-    burnout_reasons = sum(1 for l in skipped if l.get("reason") in ("tired", "overwhelmed"))
+    burnout_reasons = sum(1 for l in skipped if l.get("reason") and failure_engine.classify(l["reason"]) in ("low_energy_mistiming", "cognitive_overload"))
     ratio = burnout_reasons / len(skipped) if skipped else 0.0
 
     if streak >= 3 or (len(skipped) >= 3 and ratio >= 0.5):
@@ -1181,57 +1302,63 @@ def subject_mastery(user_id: str = storage.DEFAULT_USER) -> Dict[str, Dict[str, 
 
 
 @app.get("/analytics")
-async def analytics():
+async def analytics(user_id: str = Depends(get_current_user_id)):
     """One call powering the Analytics dashboard: focus/consistency/
     burnout scores, learning momentum, study streak, and the graph-ready
     series (weekly improvement, confidence trend, subject mastery)."""
     return {
-        "focus_score": compute_focus_score(),
-        "consistency_score": consistency_score(),
-        "burnout_risk": burnout_risk(),
-        "learning_momentum": learning_momentum(),
-        "study_streak": study_streak(),
-        "weekly_improvement": weekly_improvement(),
-        "confidence_trend": confidence_trend(),
-        "subject_mastery": subject_mastery(),
+        "focus_score": compute_focus_score(user_id),
+        "consistency_score": consistency_score(user_id),
+        "burnout_risk": burnout_risk(user_id),
+        "learning_momentum": learning_momentum(user_id),
+        "study_streak": study_streak(user_id),
+        "weekly_improvement": weekly_improvement(user_id),
+        "confidence_trend": confidence_trend(user_id),
+        "subject_mastery": subject_mastery(user_id),
     }
 
 
 @app.get("/exam-readiness")
-async def exam_readiness_endpoint():
+async def exam_readiness_endpoint(user_id: str = Depends(get_current_user_id)):
     """Standalone exam-readiness read per subject (also folded into
     /weekly-report and /analytics's subject_mastery, exposed here too for
     a dedicated 'exam readiness' widget)."""
-    return {"readiness": estimate_exam_readiness()}
+    return {"readiness": estimate_exam_readiness(user_id)}
 
 
 @app.get("/methods/ranking")
-async def methods_ranking_endpoint():
+async def methods_ranking_endpoint(user_id: str = Depends(get_current_user_id)):
     """Full preferred-method ranking (e.g. Active recall first, Pomodoro
     second, Reading last) derived from completed-session behavior."""
-    return {"ranking": method_ranking()}
+    return {"ranking": method_ranking(user_id)}
 
 
 @app.get("/methods/for-subject/{subject}")
-async def methods_for_subject_endpoint(subject: str):
+async def methods_for_subject_endpoint(subject: str, user_id: str = Depends(get_current_user_id)):
     """Study-science method shortlist for a given subject name, e.g.
     Math -> Deliberate practice + Interleaving."""
     return {"subject": subject, "recommended": recommend_methods_for_subject(subject)}
 
 
-@app.get("/learning-dna")
-async def learning_dna():
-    profile_data = storage.get_profile()
+@app.get("/learning-dna/legacy-summary")
+async def learning_dna_legacy_summary(user_id: str = Depends(get_current_user_id)):
+    """DEPRECATED — kept only for pre-redesign clients still on the old
+    StudentProfile onboarding flow. This was a page of *derived stats*,
+    not an evolving object; it never persisted or fed back into planning.
+    The real Learning DNA now lives at GET /learning-dna (see
+    intelligence_api.py) and is what plan_engine/method_kb/
+    prediction_engine/dashboard_engine actually read from."""
+    profile_data = storage.get_profile(user_id)
     profile = StudentProfile(**profile_data) if profile_data else None
     return {
         "chronotype": profile.chronotype if profile else None,
         "attention": profile.attention if profile else None,
         "learning_style": profile.learning_style if profile else None,
-        "consistency": consistency_score(),
-        "focus_level": compute_focus_score(),
-        "preferred_methods": preferred_methods(),
-        "biggest_weakness": biggest_weakness(),
-        "burnout_risk": burnout_risk(),
+        "consistency": consistency_score(user_id),
+        "focus_level": compute_focus_score(user_id),
+        "preferred_methods": preferred_methods(user_id),
+        "biggest_weakness": biggest_weakness(user_id),
+        "burnout_risk": burnout_risk(user_id),
     }
 
 
@@ -1242,8 +1369,8 @@ async def learning_dna():
 # calls threaded through the endpoints above; this just reads it back out.
 # --------------------------------------------------------------------------
 @app.get("/timeline")
-async def get_timeline():
-    events = storage.get_timeline_events()
+async def get_timeline(user_id: str = Depends(get_current_user_id)):
+    events = storage.get_timeline_events(user_id)
     grouped: Dict[str, List[Dict[str, str]]] = {}
     for e in events:
         day = e["ts"][:10]
@@ -1281,17 +1408,17 @@ def estimate_exam_readiness(user_id: str = storage.DEFAULT_USER) -> Dict[str, in
 
 
 @app.get("/evening-reflection")
-async def evening_reflection():
+async def evening_reflection(user_id: str = Depends(get_current_user_id)):
     """Meant to be pulled up in the evening: today's outcome, how
     confidence moved today, and a preview of what tomorrow's plan will
     likely emphasize given current confidence levels."""
-    logs = storage.get_session_log()
+    logs = storage.get_session_log(user_id)
     today = date.today().isoformat()
     todays_logs = [l for l in logs if l["ts"].startswith(today)]
     completed = sum(1 for l in todays_logs if l["status"] == "completed")
     skipped = sum(1 for l in todays_logs if l["status"] == "skipped")
 
-    conf_log = storage.get_confidence_log()
+    conf_log = storage.get_confidence_log(user_id)
     todays_conf = [e for e in conf_log if e["ts"].startswith(today)]
     confidence_changes = []
     for e in todays_conf:
@@ -1302,11 +1429,11 @@ async def evening_reflection():
         else:
             confidence_changes.append({"subject": e["subject"], "rating": e["rating"], "previous": None, "direction": "new"})
 
-    profile_data = storage.get_profile()
+    profile_data = storage.get_profile(user_id)
     tomorrow_preview = []
     if profile_data:
         profile = StudentProfile(**profile_data)
-        conf = latest_confidence_by_subject()
+        conf = latest_confidence_by_subject(user_id)
         weighted = weighted_subjects(subject_names(profile), conf, slots=6)
         low_conf_subjects = [s for s in dict.fromkeys(weighted) if conf.get(s, 3) <= 2]
         if low_conf_subjects:
@@ -1314,6 +1441,18 @@ async def evening_reflection():
         high_conf_subjects = [s for s in dict.fromkeys(weighted) if conf.get(s, 3) >= 4]
         if high_conf_subjects:
             tomorrow_preview.append(f"{', '.join(high_conf_subjects)} stay light — no need to over-repeat what's already sticking.")
+    else:
+        # Try to use Learning DNA if no old profile exists
+        dna_data = storage.get_learning_dna(user_id)
+        if dna_data and dna_data.get('subject_weight'):
+            from learning_dna import LearningDNA
+            dna = LearningDNA.from_dict(dna_data)
+            low_conf_subjects = [s for s, conf in dna.confidence_per_subject.items() if conf <= 2]
+            if low_conf_subjects:
+                tomorrow_preview.append(f"Tomorrow leans extra review/Active Recall toward {', '.join(low_conf_subjects)}.")
+            high_conf_subjects = [s for s, conf in dna.confidence_per_subject.items() if conf >= 4]
+            if high_conf_subjects:
+                tomorrow_preview.append(f"{', '.join(high_conf_subjects)} stay light — no need to over-repeat what's already sticking.")
     if not tomorrow_preview:
         tomorrow_preview.append("Tomorrow's plan will rebalance based on whatever you log tonight.")
 
@@ -1329,11 +1468,11 @@ async def evening_reflection():
 
 
 @app.get("/weekly-report")
-async def weekly_report():
+async def weekly_report(user_id: str = Depends(get_current_user_id)):
     """A step up from /retro: wins, the single biggest challenge, a
     recommended strategy for next week, and an estimated exam-readiness
     read per subject."""
-    logs = storage.get_session_log()
+    logs = storage.get_session_log(user_id)
     completed_by_subject = Counter(l["subject"] for l in logs if l["status"] == "completed")
     wins = [f"Completed {count} session(s) in {subject}." for subject, count in completed_by_subject.most_common(3)]
     streak = 0
@@ -1349,8 +1488,8 @@ async def weekly_report():
     if not wins:
         wins.append("No completed sessions logged yet — the first one starts the wins list.")
 
-    weakness = biggest_weakness()
-    risk = burnout_risk()
+    weakness = biggest_weakness(user_id)
+    risk = burnout_risk(user_id)
     if weakness:
         challenge = f"{weakness} is the subject needing the most attention right now."
     else:
@@ -1368,7 +1507,7 @@ async def weekly_report():
         "biggest_challenge": challenge,
         "recommended_strategy": strategy,
         "burnout_risk": risk,
-        "exam_readiness": estimate_exam_readiness(),
+        "exam_readiness": estimate_exam_readiness(user_id),
     }
 
 
@@ -1398,78 +1537,98 @@ async def retrieve_methods_endpoint(query: str, k: int = 6):
 
 @app.post("/account")
 async def create_account(request: AccountCreateRequest):
-    """Powers the 'create account' page in front of the diagnostic. Single
-    account per device for the hackathon build (see NOTE at bottom of this
-    file) — signing up a second time returns 409 so the frontend knows to
-    switch to the log-in tab instead of silently overwriting the student."""
-    if storage.get_account():
-        raise HTTPException(status_code=409, detail="An account already exists on this device — log in instead.")
+    """Create a new account and return session token for multi-user support"""
     email = request.email.strip().lower()
     name = request.name.strip()
+    
+    # Check if email already exists
+    existing_account = storage.get_account_by_email(email)
+    if existing_account:
+        raise HTTPException(status_code=409, detail="An account with this email already exists — log in instead.")
+    
+    # Generate unique user_id
+    user_id = str(uuid.uuid4())
     pw_hash = hash_password(request.password)
-    account = storage.save_account(name, email, pw_hash)
-    return {"account": account}
+    account = storage.save_account(name, email, pw_hash, user_id)
+    
+    # Create session
+    session_token = create_session(user_id, account)
+    
+    return {"account": account, "session_token": session_token}
 
 
 @app.get("/account")
-async def get_account_endpoint():
-    account = storage.get_account()
-    if not account:
-        raise HTTPException(status_code=404, detail="No account created yet — POST /account first.")
+async def get_account_endpoint(current_user: Dict[str, Any] = Depends(get_current_user)):
+    """Get current user's account info"""
+    account = current_user["account"]
     return {"account": {"name": account["name"], "email": account["email"]}}
 
 
 @app.post("/account/login")
 async def login(request: LoginRequest):
+    """Login and return session token"""
     email = request.email.strip().lower()
     account = storage.get_account_by_email(email)
     if not account or not verify_password(request.password, account["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
-    return {"account": {"name": account["name"], "email": account["email"]}}
+    
+    # Create session
+    session_token = create_session(account["user_id"], account)
+    
+    return {"account": {"name": account["name"], "email": account["email"]}, "session_token": session_token}
+
+
+@app.post("/account/logout")
+async def logout(session_token: str = Header(..., alias="X-Session-Token")):
+    """Logout and invalidate session"""
+    invalidate_session(session_token)
+    return {"message": "Logged out successfully"}
 
 
 @app.post("/profile")
-async def save_profile(profile: StudentProfile):
+async def save_profile(profile: StudentProfile, user_id: str = Depends(get_current_user_id)):
     data = profile.model_dump()
-    storage.save_profile(data)
+    storage.save_profile(data, user_id)
     return {"profile": data, "nearest_exam": nearest_exam(profile)}
 
 
 @app.get("/profile")
-async def get_profile():
-    profile = storage.get_profile()
+async def get_profile(user_id: str = Depends(get_current_user_id)):
+    profile = storage.get_profile(user_id)
     if not profile:
         raise HTTPException(status_code=404, detail="No profile saved yet — POST /profile first.")
     return {"profile": profile}
 
 
 @app.get("/plan")
-async def get_current_plan():
+async def get_current_plan(user_id: str = Depends(get_current_user_id)):
     """Returns whatever plan is already on disk, without touching the LLM —
     lets a returning student's browser hydrate today's blocks on login
     before deciding whether a fresh /generate-plan call is even needed."""
-    return {"plan": storage.get_plan()}
+    return {"plan": storage.get_plan(user_id)}
 
 
 @app.post("/generate-plan")
-async def generate_plan(request: GeneratePlanRequest):
+async def generate_plan(request: GeneratePlanRequest, user_id: str = Depends(get_current_user_id)):
     profile = request.profile
-    storage.save_profile(profile.model_dump())
-    blocks, source = build_plan(profile)
-    storage.save_plan(blocks)
-    if not storage.has_timeline_event_today("plan_created"):
-        storage.add_timeline_event("plan_created", "Plan created")
+    storage.save_profile(profile.model_dump(), user_id)
+    blocks, source = build_plan(profile, user_id)
+    storage.save_plan(blocks, user_id)
+    if not storage.has_timeline_event_today("plan_created", user_id=user_id):
+        storage.add_timeline_event("plan_created", "Plan created", user_id)
     return {"plan": blocks, "source": source}
 
 
 @app.post("/reflow")
-async def reflow_plan(request: ReflowRequest):
-    """Regenerate today's plan after a missed session, given the stated reason."""
-    if request.missed_reason not in REASON_LABELS:
-        raise HTTPException(status_code=400, detail=f"missed_reason must be one of {list(REASON_LABELS)}")
-
+async def reflow_plan(request: ReflowRequest, user_id: str = Depends(get_current_user_id)):
+    """Regenerate today's plan after a missed session, given whatever the
+    student typed about why — no longer restricted to a fixed picklist.
+    request.missed_reason is free text; REASON_LABELS is still consulted
+    for the small set of legacy short keys ("distracted", "tired", ...)
+    so any client still sending those keeps working unchanged, but any
+    other text is used as-is."""
     profile = request.profile
-    label = REASON_LABELS[request.missed_reason]
+    label = REASON_LABELS.get(request.missed_reason, request.missed_reason)
 
     subject = "Unknown"
     time_slot = None
@@ -1482,10 +1641,10 @@ async def reflow_plan(request: ReflowRequest):
 
     # Log the miss immediately so pattern detection / retro / commitment
     # rule all see it, regardless of which path (LLM or fallback) runs below.
-    storage.append_session_log(subject, "skipped", request.missed_reason, time_slot=time_slot, source=missed_source)
-    storage.add_timeline_event("missed_session", f"Missed {subject}")
-    storage.add_timeline_event("method_switch", REASON_TO_TIMELINE.get(request.missed_reason, "Schedule adjusted"))
-    commitment_result = evaluate_commitment_rule()
+    storage.append_session_log(subject, "skipped", request.missed_reason, time_slot=time_slot, source=missed_source, user_id=user_id)
+    storage.add_timeline_event("missed_session", f"Missed {subject}", user_id)
+    storage.add_timeline_event("method_switch", REASON_TO_TIMELINE.get(request.missed_reason, "Schedule adjusted"), user_id)
+    commitment_result = evaluate_commitment_rule(user_id)
 
     extra_context = f"""
 IMPORTANT: The student just missed a study block and reported the reason: "{label}".
@@ -1496,68 +1655,74 @@ Adjust today's remaining timetable to account for this:
 - If ran out of time: shorten blocks and reduce total block count for what's left today.
 - If felt overwhelmed: use "Cognitive load management (chunking, worked examples)" and lighten intensity.
 """
-    blocks, source = build_plan(profile, extra_context=extra_context, missed_reason=request.missed_reason)
-    storage.save_plan(blocks)
+    blocks, source = build_plan(profile, user_id, extra_context=extra_context, missed_reason=request.missed_reason)
+    storage.save_plan(blocks, user_id)
+
+    skip_log = [e for e in storage.get_session_log(user_id) if e["status"] == "skipped"]
+    repeat_count = failure_engine.count_matching_cause(request.missed_reason, skip_log)
+    coach_message = generate_coach_message(request.missed_reason, subject=subject, repeat_count=repeat_count)
+
     return {
         "plan": blocks,
         "source": source,
+        "coach_message": coach_message,
         "commitment_alert": commitment_result,
         "adaptation_steps": adaptation_facts("reflow", {"reason": request.missed_reason}),
     }
 
 
 @app.get("/check-patterns")
-async def check_patterns_endpoint():
+async def check_patterns_endpoint(user_id: str = Depends(get_current_user_id)):
     """Meant to be called automatically when the Today screen loads.
     Scans logged sessions for 3+ missed mornings or 3+ distraction-related
     skips and, if found, reflows the plan and returns a notification
     without the user having to click anything."""
-    return check_patterns()
+    return check_patterns(user_id)
 
 
 @app.post("/session/log")
-async def log_session(entry: SessionLogRequest):
-    if entry.status == "skipped" and entry.reason not in REASON_LABELS:
-        raise HTTPException(status_code=400, detail=f"reason must be one of {list(REASON_LABELS)}")
-
+async def log_session(entry: SessionLogRequest, user_id: str = Depends(get_current_user_id)):
     time_slot = infer_time_slot_from_index(entry.block_index, entry.total_blocks)
-    record = storage.append_session_log(entry.subject, entry.status, entry.reason, time_slot=time_slot, source=entry.source)
+    record = storage.append_session_log(entry.subject, entry.status, entry.reason, time_slot=time_slot, source=entry.source, user_id=user_id)
 
     if entry.status == "skipped":
-        storage.add_timeline_event("missed_session", f"Missed {entry.subject}")
+        storage.add_timeline_event("missed_session", f"Missed {entry.subject}", user_id)
 
-    # Small slice of pattern detection: if the same skip-reason has now
-    # happened 3+ times, surface a heads-up (full auto-reflow lives in
+    # Small slice of pattern detection: if this same underlying cause has
+    # now come up 3+ times (classified from free text, not matched
+    # verbatim), surface a heads-up (full auto-reflow lives in
     # /check-patterns, called proactively from the Today screen).
-    all_logs = storage.get_session_log()
-    reasons = [e["reason"] for e in all_logs if e["status"] == "skipped" and e["reason"] == entry.reason]
     adaptation_triggered = None
-    if entry.status == "skipped" and len(reasons) >= 3:
-        adaptation_triggered = f"'{REASON_LABELS[entry.reason]}' has come up {len(reasons)} times — consider a method swap next reflow."
+    if entry.status == "skipped" and entry.reason:
+        skip_log = [e for e in storage.get_session_log(user_id) if e["status"] == "skipped"]
+        count = failure_engine.count_matching_cause(entry.reason, skip_log)
+        if count >= 3:
+            cause = failure_engine.classify(entry.reason).replace("_", " ")
+            adaptation_triggered = f"'{cause}' has come up {count} times — consider a method swap next reflow."
 
-    commitment_result = evaluate_commitment_rule() if entry.status == "skipped" else {"triggered": False}
+    commitment_result = evaluate_commitment_rule(user_id) if entry.status == "skipped" else {"triggered": False}
 
     return {"logged": record, "adaptation_triggered": adaptation_triggered, "commitment_alert": commitment_result}
 
 
 @app.post("/confidence")
-async def log_confidence(entry: ConfidenceRequest):
-    prior = [e["rating"] for e in storage.get_confidence_log() if e["subject"] == entry.subject]
-    record = storage.append_confidence_log(entry.subject, entry.rating)
+async def log_confidence(entry: ConfidenceRequest, user_id: str = Depends(get_current_user_id)):
+    prior = [e["rating"] for e in storage.get_confidence_log(user_id) if e["subject"] == entry.subject]
+    record = storage.append_confidence_log(entry.subject, entry.rating, user_id)
     if prior:
-        if entry.rating > prior[-1] and not storage.has_timeline_event_today("confidence_change", f"Confidence improved in {entry.subject}"):
-            storage.add_timeline_event("confidence_change", f"Confidence improved in {entry.subject}")
-        elif entry.rating < prior[-1] and not storage.has_timeline_event_today("confidence_change", f"Confidence dipped in {entry.subject}"):
-            storage.add_timeline_event("confidence_change", f"Confidence dipped in {entry.subject}")
+        if entry.rating > prior[-1] and not storage.has_timeline_event_today("confidence_change", f"Confidence improved in {entry.subject}", user_id):
+            storage.add_timeline_event("confidence_change", f"Confidence improved in {entry.subject}", user_id)
+        elif entry.rating < prior[-1] and not storage.has_timeline_event_today("confidence_change", f"Confidence dipped in {entry.subject}", user_id):
+            storage.add_timeline_event("confidence_change", f"Confidence dipped in {entry.subject}", user_id)
     return {"logged": record}
 
 
 @app.get("/session/today")
-async def today_status():
+async def today_status(user_id: str = Depends(get_current_user_id)):
     """Quick completed/skipped/total counts for today's plan — powers the 'X of 6 blocks done' badge."""
-    plan = storage.get_plan()
+    plan = storage.get_plan(user_id)
     today = date.today().isoformat()
-    todays_logs = [e for e in storage.get_session_log() if e["ts"].startswith(today)]
+    todays_logs = [e for e in storage.get_session_log(user_id) if e["ts"].startswith(today)]
     completed = sum(1 for e in todays_logs if e["status"] == "completed")
     skipped = sum(1 for e in todays_logs if e["status"] == "skipped")
     return {"total": len(plan), "completed": completed, "skipped": skipped}
@@ -1574,10 +1739,10 @@ async def reset_all():
 
 
 @app.get("/retro")
-async def weekly_retro():
+async def weekly_retro(user_id: str = Depends(get_current_user_id)):
     """Plain-language weekly summary built from whatever's been logged so far."""
-    session_log = storage.get_session_log()
-    confidence_log = storage.get_confidence_log()
+    session_log = storage.get_session_log(user_id)
+    confidence_log = storage.get_confidence_log(user_id)
 
     skip_reasons = Counter(
         e["reason"] for e in session_log if e["status"] == "skipped" and e["reason"]
@@ -1604,8 +1769,8 @@ async def weekly_retro():
     if not notes:
         notes.append("Not enough logged sessions yet to generate a retro — complete or skip a few blocks first.")
 
-    if not storage.has_timeline_event_today("retro_generated"):
-        storage.add_timeline_event("retro_generated", "Weekly retrospective generated")
+    if not storage.has_timeline_event_today("retro_generated", user_id=user_id):
+        storage.add_timeline_event("retro_generated", "Weekly retrospective generated", user_id)
 
     return {
         "period_end": date.today().isoformat(),
@@ -1621,23 +1786,23 @@ async def weekly_retro():
 # Backward planning
 # --------------------------------------------------------------------------
 @app.post("/backward-plan")
-async def create_backward_plan(request: BackwardPlanRequest):
+async def create_backward_plan(request: BackwardPlanRequest, user_id: str = Depends(get_current_user_id)):
     try:
         chunks = plan_backward(request.exam_date, request.topics)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    storage.save_semester_plan(request.subject, request.exam_date, chunks)
+    storage.save_semester_plan(request.subject, request.exam_date, chunks, user_id)
     return {"subject": request.subject, "exam_date": request.exam_date, "chunks": chunks}
 
 
 @app.get("/backward-plan")
-async def list_backward_plans():
-    return {"plans": storage.get_all_semester_plans()}
+async def list_backward_plans(user_id: str = Depends(get_current_user_id)):
+    return {"plans": storage.get_all_semester_plans(user_id)}
 
 
 @app.get("/backward-plan/{subject}")
-async def get_backward_plan(subject: str):
-    plan = storage.get_semester_plan(subject)
+async def get_backward_plan(subject: str, user_id: str = Depends(get_current_user_id)):
+    plan = storage.get_semester_plan(subject, user_id)
     if not plan:
         raise HTTPException(status_code=404, detail=f"No backward plan saved for '{subject}' yet.")
     return plan
@@ -1647,14 +1812,14 @@ async def get_backward_plan(subject: str):
 # Pre-commitment rule
 # --------------------------------------------------------------------------
 @app.post("/commitment-rule")
-async def save_commitment_rule_endpoint(request: CommitmentRuleRequest):
-    saved = storage.save_commitment_rule(request.trigger_type, request.threshold, request.action, request.raw_text)
+async def save_commitment_rule_endpoint(request: CommitmentRuleRequest, user_id: str = Depends(get_current_user_id)):
+    saved = storage.save_commitment_rule(request.trigger_type, request.threshold, request.action, request.raw_text, user_id)
     return {"rule": saved}
 
 
 @app.get("/commitment-rule")
-async def get_commitment_rule_endpoint():
-    rule = storage.get_commitment_rule()
+async def get_commitment_rule_endpoint(user_id: str = Depends(get_current_user_id)):
+    rule = storage.get_commitment_rule(user_id)
     if not rule:
         raise HTTPException(status_code=404, detail="No commitment rule saved yet — POST /commitment-rule first.")
     return {"rule": rule}
@@ -1664,13 +1829,13 @@ async def get_commitment_rule_endpoint():
 # Notifications
 # --------------------------------------------------------------------------
 @app.get("/notifications")
-async def list_notifications(unseen_only: bool = False):
-    return {"notifications": storage.get_notifications(unseen_only=unseen_only)}
+async def list_notifications(unseen_only: bool = False, user_id: str = Depends(get_current_user_id)):
+    return {"notifications": storage.get_notifications(unseen_only=unseen_only, user_id=user_id)}
 
 
 @app.post("/notifications/mark-seen")
-async def notifications_mark_seen():
-    storage.mark_notifications_seen()
+async def notifications_mark_seen(user_id: str = Depends(get_current_user_id)):
+    storage.mark_notifications_seen(user_id)
     return {"ok": True}
 
 

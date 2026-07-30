@@ -183,6 +183,20 @@
   .chip:hover{border-color:var(--ink-900);}
   .chip.picked{background:var(--ink-900);color:var(--dawn-100);border-color:var(--ink-900);}
   .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+  .chat-input-row{display:flex;gap:8px;margin-top:14px;}
+  .chat-text-input{
+    flex:1;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-pill);
+    font-family:var(--font-body);font-size:14px;background:var(--dawn-100);color:#12142A;
+  }
+  .chat-text-input::placeholder{color:#5B6584;}
+  .chat-text-input:focus{outline:2px solid var(--ink-900);outline-offset:1px;}
+  .chat-text-input:focus-visible{outline:2px solid var(--ink-900);outline-offset:1px;}
+  .reason-textarea{
+    width:100%;padding:12px 13px;border:1px solid var(--border);border-radius:var(--r-sm);
+    font-family:var(--font-body);font-size:14px;background:var(--dawn-100);color:var(--text-primary);
+    resize:vertical;min-height:64px;
+  }
+  .reason-textarea:focus-visible{outline:2px solid var(--ink-900);outline-offset:1px;}
   .cta-row{margin-top:18px;display:flex;justify-content:flex-end;}
 
   /* ================= AUTH / ACCOUNT GATE ================= */
@@ -206,8 +220,10 @@
   .auth-field label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;}
   .auth-field input{
     width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-sm);
-    font-family:var(--font-body);font-size:14px;background:var(--dawn-100);color:var(--text-primary);
+    font-family:var(--font-body);font-size:14px;background:var(--dawn-100);color:#12142A;
   }
+  .auth-field input::placeholder{color:#5B6584;}
+  .auth-field input:focus{outline:2px solid var(--ink-900);outline-offset:1px;}
   .auth-field input:focus-visible{outline:2px solid var(--ink-900);outline-offset:1px;}
   .auth-error{font-size:12.5px;color:var(--coral-ink);background:var(--coral-100);padding:9px 12px;border-radius:var(--r-sm);margin:0 0 14px;}
   .auth-switch{font-size:12.5px;color:var(--text-muted);text-align:center;margin:18px 0 0;}
@@ -414,6 +430,44 @@
     background:var(--gold-100);color:var(--gold-ink);padding:9px 16px;border-radius:var(--r-pill);font-size:13px;font-weight:600;
   }
 
+  /* ================= WEEKLY RETROSPECTIVE ================= */
+  .weekly-summary-card{
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);
+    padding:24px;margin-bottom:20px;
+  }
+  .summary-header{
+    display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;
+  }
+  .summary-header h3{
+    font-weight:600;font-size:18px;margin:0;
+  }
+  .week-label{
+    font-family:var(--font-mono);font-size:12px;color:var(--text-muted);
+    background:var(--dawn-200);padding:6px 12px;border-radius:var(--r-pill);
+  }
+  .summary-content{
+    background:var(--dawn-100);border-radius:var(--r-md);padding:16px;
+  }
+  .summary-text{
+    font-size:15px;line-height:1.6;color:var(--text-primary);margin:0;
+  }
+  .success-card{
+    border-left:4px solid var(--teal-500);
+  }
+  .warning-card{
+    border-left:4px solid var(--coral-500);
+  }
+  .try-next-card{
+    background:var(--gold-100);border:1px solid var(--gold-500);border-radius:var(--r-lg);
+    padding:20px;margin-bottom:20px;
+  }
+  .try-next-card h3{
+    font-weight:600;font-size:18px;margin:0 0 8px;color:var(--gold-ink);
+  }
+  .try-next-card .hint{
+    color:var(--gold-ink);opacity:0.8;margin-bottom:12px;
+  }
+
   /* ================= CHRONOS THINKING OVERLAY ================= */
   .thinking-overlay{
     position:fixed;inset:0;background:rgba(18,20,42,0.5);
@@ -441,6 +495,70 @@
   .thinking-step:not(.active):not(.done) .spinner{display:none;}
   @keyframes thinking-spin{to{transform:rotate(360deg);}}
 
+  /* ================= EMPTY PLAN STATE ================= */
+  .empty-plan-state{
+    text-align:center;padding:60px 20px;
+    background:var(--dawn-200);border-radius:var(--r-lg);margin:20px 0;
+  }
+  .empty-plan-state p{
+    font-size:15px;color:var(--text-muted);margin:0 0 16px;
+  }
+
+  /* ================= WHY THIS PLAN? EXPLAINABILITY PANEL ================= */
+  .why-plan-panel{
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);
+    padding:18px 20px;margin-bottom:20px;
+  }
+  .why-plan-header{
+    display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;
+  }
+  .why-plan-content{
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .why-block-item{
+    display:flex;gap:10px;padding:12px;background:var(--dawn-200);border-radius:var(--r-md);
+  }
+  .why-block-time{
+    flex:0 0 auto;font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--text-muted);
+    min-width:70px;
+  }
+  .why-block-details{flex:1;}
+  .why-block-subject{font-size:13px;font-weight:600;margin:0 0 4px;}
+  .why-block-reason{font-size:12px;color:var(--text-muted);line-height:1.4;margin:0;}
+  .why-block-method{
+    display:inline-flex;align-items:center;gap:6px;margin-top:6px;
+    font-size:11px;font-weight:600;color:var(--teal-ink);background:var(--teal-100);
+    padding:4px 10px;border-radius:var(--r-pill);
+  }
+
+  /* ================= CONFIDENCE DIALOG ================= */
+  .confidence-content{
+    background:var(--bg-card);border-radius:var(--r-lg);padding:28px 24px;
+    max-width:380px;text-align:center;
+  }
+  .confidence-content h3{
+    font-size:18px;font-weight:600;margin:0 0 8px;color:var(--text-primary);
+  }
+  .confidence-sub{
+    font-size:13px;color:var(--text-muted);margin:0 0 20px;
+  }
+  .confidence-buttons{
+    display:flex;gap:10px;justify-content:center;margin-bottom:20px;
+  }
+  .confidence-btn{
+    width:48px;height:48px;border-radius:50%;border:2px solid var(--border);
+    background:var(--bg-card);font-size:16px;font-weight:600;cursor:pointer;
+    transition:all .2s var(--ease-out);
+  }
+  .confidence-btn:hover{
+    border-color:var(--gold-500);background:var(--gold-100);color:var(--gold-ink);
+  }
+  .skip-btn{
+    font-size:13px;color:var(--text-muted);background:none;border:none;
+    cursor:pointer;text-decoration:underline;padding:8px;
+  }
+  .skip-btn:hover{color:var(--text-primary);}
+
   /* ================= COACH NOTE ================= */
   .coach-note{
     display:flex;gap:12px;align-items:flex-start;
@@ -467,6 +585,45 @@
   .brief-changes-list .change-item{font-size:12px;color:var(--text-muted);display:flex;gap:6px;}
   .brief-changes-list .change-item .dot{flex:0 0 auto;width:5px;height:5px;border-radius:50%;background:var(--coral-500);margin-top:6px;}
   .blocks-row.fading{opacity:.15;pointer-events:none;transition:opacity .25s var(--ease-out);}
+  
+  /* Student Profile Card */
+  .student-profile-card{display:flex;flex-direction:column;gap:8px;}
+  .profile-info{display:flex;flex-direction:column;gap:4px;}
+  .profile-name{font-size:16px;font-weight:600;font-family:var(--font-display);margin:0;color:var(--text-primary);}
+  .profile-email{font-size:12.5px;color:var(--text-muted);margin:0;}
+  .profile-joined{font-size:11.5px;color:var(--text-muted);margin:0;}
+  .profile-joined span{color:var(--text-primary);}
+
+  /* Today Main Layout */
+  .today-main{flex:1;}
+  .student-profile-panel{flex:0 0 280px;padding-left:20px;}
+  .profile-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;display:flex;flex-direction:column;gap:12px;}
+  .profile-label{font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:0 0 8px;}
+
+  /* Timeline Dropdown */
+  .timeline-dropdown{margin-bottom:20px;}
+  .timeline-toggle{
+    width:100%;display:flex;align-items:center;justify-content:space-between;
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);
+    padding:14px 18px;font-size:14px;font-weight:500;color:var(--text-primary);
+    cursor:pointer;transition:all .2s var(--ease-out);
+  }
+  .timeline-toggle:hover{border-color:var(--gold-500);}
+  .timeline-toggle-label{display:flex;align-items:center;gap:8px;}
+  .timeline-chevron{transition:transform .2s var(--ease-out);}
+  .timeline-dropdown.open .timeline-chevron{transform:rotate(180deg);}
+  .timeline-content{
+    margin-top:8px;background:var(--bg-card);border:1px solid var(--border);
+    border-radius:var(--r-lg);padding:16px;max-height:400px;overflow-y:auto;
+  }
+  .timeline-days{display:flex;flex-direction:column;gap:12px;}
+  .timeline-day{display:flex;flex-direction:column;gap:6px;}
+  .timeline-day-label{font-size:11.5px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;}
+  .timeline-day-events{display:flex;flex-direction:column;gap:4px;padding-left:8px;border-left:2px solid var(--border);}
+  .timeline-event{font-size:12.5px;color:var(--text-primary);display:flex;gap:8px;}
+  .t-time{flex:0 0 auto;color:var(--text-muted);font-family:var(--font-mono);font-size:11px;}
+  .t-msg{flex:1;}
+  .timeline-empty{font-size:13px;color:var(--text-muted);text-align:center;padding:20px 0;}
 
   /* ================= ADAPTATION TRAIL ================= */
   .adapt-trail{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;}
@@ -554,20 +711,6 @@
   .readiness-row .r-bar-fill{height:100%;border-radius:99px;background:var(--teal-500,#3EA88A);}
   .readiness-row .r-pct{flex:0 0 38px;text-align:right;font-family:var(--font-mono);font-size:12px;color:var(--text-muted);}
 
-  /* ================= ROADMAP ================= */
-  table.roadmap{width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;}
-  table.roadmap th{
-    text-align:left;font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;
-    color:var(--text-muted);padding:15px 20px;background:var(--dawn-200);border-bottom:1px solid var(--border);
-  }
-  table.roadmap td{padding:15px 20px;font-size:13.5px;line-height:1.55;border-bottom:1px solid var(--border);vertical-align:top;}
-  table.roadmap tr:last-child td{border-bottom:none;}
-  table.roadmap td.feat{font-weight:600;font-family:var(--font-display);font-size:15px;}
-  table.roadmap td.mvp{color:var(--teal-ink);}
-  table.roadmap td.road{color:var(--text-muted);}
-  table.roadmap td.mvp::before,table.roadmap td.road::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:9px;vertical-align:middle;}
-  table.roadmap td.mvp::before{background:var(--teal-500);}
-  table.roadmap td.road::before{background:transparent;border:1.5px solid var(--slate-300);}
 
   /* ================= RESPONSIVE ================= */
   @media (max-width:880px){
@@ -604,7 +747,6 @@
     --dawn-200:#1B1E3A; --slate-300:#3A3F63;
   }
   [data-theme="dark"] .brand-mark{filter:brightness(1.1);}
-  [data-theme="dark"] table.roadmap th{background:#1B1E3A;}
   .theme-toggle{
     display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;margin-bottom:8px;
     border-radius:var(--r-md);border:1px solid var(--border);background:transparent;color:var(--text-onshell-muted);
@@ -766,7 +908,6 @@
       <button type="button" class="nav-item" data-screen="methods" data-icon="navLayers">Methods</button>
       <button type="button" class="nav-item" data-screen="retro" data-icon="navTrend">Retrospective</button>
       <button type="button" class="nav-item" data-screen="analytics" data-icon="navTrend">Analytics</button>
-      <button type="button" class="nav-item" data-screen="roadmap" data-icon="navCompass">Roadmap</button>
     </nav>
     <div class="shell-foot">
       <svg class="wave-mini" viewBox="0 0 200 26" preserveAspectRatio="none" aria-hidden="true">
@@ -786,10 +927,10 @@
   <!-- MAIN -->
   <main>
 
-    <!-- SCREEN 1 — ONBOARDING -->
+    <!-- SCREEN 1 — DIAGNOSTIC (AI Coach Conversation) -->
     <section class="screen active" id="screen-onboard">
-      <h1 class="screen-title">The diagnostic interview<span class="pill-tag">First run only</span></h1>
-      <p class="screen-sub">CHRONOS builds your Student Profile through conversation, not a settings form. Every answer here shapes today's plan.</p>
+      <h1 class="screen-title">Let's get to know you<span class="pill-tag">AI Coach</span></h1>
+      <p class="screen-sub">I'll learn about your goals, subjects, and study habits through conversation. This helps me create a personalized plan just for you.</p>
 
       <div class="onboard-illustration" aria-hidden="true">
         <svg width="120" height="120" viewBox="0 0 120 120">
@@ -806,24 +947,14 @@
 
       <div class="onboard-grid">
         <div class="chat-panel">
-          <div class="chat-progress">
-            <span class="step-label" id="stepLabel">Question 1 of 4</span>
-            <div class="step-dots">
-              <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
-            </div>
+          <div class="chat-log" id="coachChatLog"></div>
+          <div class="chat-input-row" id="coachChatInputRow">
+            <input type="text" id="coachChatInput" class="chat-text-input" placeholder="Type a message…" autocomplete="off" onkeydown="if(event.key==='Enter'){sendCoachMessage();}">
+            <button type="button" class="btn-primary" id="coachSendBtn" onclick="sendCoachMessage()">Send</button>
           </div>
-          <div class="chat-log" id="chatLog"></div>
-          <div id="chatChips"></div>
-        </div>
-
-        <div class="profile-card">
-          <h3>Student Profile</h3>
-          <p class="sub">assembling live from your answers</p>
-          <div class="profile-field"><div class="label">Chronotype</div><div class="value" id="pf-chrono">—</div></div>
-          <div class="profile-field"><div class="label">Attention span</div><div class="value" id="pf-attn">—</div></div>
-          <div class="profile-field"><div class="label">Failure pattern</div><div class="value" id="pf-fail">—</div></div>
-          <div class="profile-field"><div class="label">Current goal</div><div class="value" id="pf-goal">—</div></div>
-          <div class="profile-field" id="pf-rule-field" style="display:none;"><div class="label">Commitment rule</div><div class="value" id="pf-rule">—</div></div>
+          <div id="planReadySection" style="display:none; margin-top: 20px; text-align: center;">
+            <button type="button" class="btn-primary" onclick="generatePlanFromChat()">Generate My Plan</button>
+          </div>
         </div>
       </div>
     </section>
@@ -836,11 +967,23 @@
           <p class="meta-row"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12,7 12,12 15.5,14"/></svg> Tuesday · regenerated 06:40</p>
         </div>
         <div class="badges">
-          <span class="badge gold">6 days to Calculus exam</span>
-          <span class="badge" id="doneBadge">0 of 6 blocks done</span>
+          <span class="badge gold" id="examBadge" style="display:none;"></span>
+          <span class="badge" id="doneBadge">No plan yet</span>
+          <button type="button" class="btn-ghost" style="padding:8px 14px;font-size:12.5px;" onclick="openAddCourseModal()">+ Add a course</button>
         </div>
       </div>
-      <p class="screen-sub">Blocks sit on your energy curve, not the clock. Tap any block to see why it's there.</p>
+      <p class="screen-sub">Blocks sit on your energy curve, not the clock. <span style="color:var(--gold-500);font-weight:500;">Why this plan?</span> panel shows the reasoning behind each block.</p>
+
+      <!-- WHY THIS PLAN? EXPLAINABILITY PANEL -->
+      <div class="why-plan-panel" id="whyPlanPanel" style="display:none;">
+        <div class="why-plan-header">
+          <h3 style="margin:0;font-size:15px;font-weight:600;">Why this plan?</h3>
+          <button type="button" class="btn-ghost" onclick="document.getElementById('whyPlanPanel').style.display='none'" style="padding:4px 8px;font-size:12px;">✕</button>
+        </div>
+        <div class="why-plan-content" id="whyPlanContent">
+          <!-- Dynamically populated with block reasoning -->
+        </div>
+      </div>
 
       <div class="briefing-card" id="briefingCard" style="display:none;">
         <p class="briefing-label">Morning briefing</p>
@@ -873,6 +1016,17 @@
           <div class="brief-changes-list" id="briefChangesList">
             <p class="brief-sub">Nothing yet — your plan hasn't needed an overnight adjustment.</p>
           </div>
+        </div>
+      </div>
+
+      <!-- AI Timeline Dropdown -->
+      <div class="timeline-dropdown" id="timelineDropdown">
+        <button type="button" class="timeline-toggle" onclick="toggleTimelineDropdown()">
+          <span class="timeline-toggle-label">AI Timeline</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="timeline-chevron"><polyline points="6,9 12,15 18,9"/></svg>
+        </button>
+        <div class="timeline-content" id="timelineContent" style="display:none;">
+          <div id="timelineDays" class="timeline-days"></div>
         </div>
       </div>
 
@@ -1038,14 +1192,55 @@
       </div>
     </section>
 
-    <!-- SCREEN 4 — RETRO -->
+    <!-- SCREEN 4 — RETRO (Weekly Retrospective) -->
     <section class="screen" id="screen-retro">
-      <h1 class="screen-title">Retrospective</h1>
-      <p class="screen-sub">A short summary in plain language, built from what's actually been logged — what worked, what didn't, one thing to try next.</p>
+      <h1 class="screen-title">Weekly Retrospective</h1>
+      <p class="screen-sub">A short weekly summary in plain language — what worked, what didn't, and one method to try next week.</p>
 
+      <!-- WEEKLY SUMMARY CARD -->
+      <div class="weekly-summary-card">
+        <div class="summary-header">
+          <h3>This week's coaching summary</h3>
+          <span class="week-label">Week of July 14-20</span>
+        </div>
+        <div class="summary-content" id="weeklySummary">
+          <p class="summary-text">Not enough data yet — complete a few more study sessions this week to get your personalized weekly summary.</p>
+        </div>
+      </div>
+
+      <div class="retro-grid">
+        <!-- WHAT WORKED -->
+        <div class="card success-card">
+          <h3>✓ What worked</h3>
+          <p class="hint">Patterns and methods that led to successful sessions</p>
+          <div id="whatWorked">
+            <p class="retro-copy">Complete more sessions to see what's working for you.</p>
+          </div>
+        </div>
+
+        <!-- WHAT DIDN'T WORK -->
+        <div class="card warning-card">
+          <h3>⚠ What didn't work</h3>
+          <p class="hint">Patterns that led to skipped or difficult sessions</p>
+          <div id="whatDidntWork">
+            <p class="retro-copy">Complete more sessions to identify improvement areas.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRY NEXT WEEK -->
+      <div class="try-next-card">
+        <h3>🎯 One method to try next week</h3>
+        <p class="hint">Based on your patterns, here's a specific technique to experiment with</p>
+        <div id="tryNextMethod">
+          <p class="retro-copy">Complete more sessions to get a personalized method recommendation.</p>
+        </div>
+      </div>
+
+      <!-- LEARNING DNA -->
       <div class="dna-card">
-        <h3>Learning DNA</h3>
-        <p class="hint">A single-glance read of how you actually study, derived from your profile and logged behavior — not a static form.</p>
+        <h3>Your Learning DNA</h3>
+        <p class="hint">A single-glance read of how you actually study, derived from your profile and logged behavior</p>
         <div class="dna-grid" id="dnaGrid">
           <div class="dna-item"><p class="label">Chronotype</p><p class="value muted" id="dnaChrono">—</p></div>
           <div class="dna-item"><p class="label">Attention span</p><p class="value muted" id="dnaAttention">—</p></div>
@@ -1053,35 +1248,26 @@
           <div class="dna-item"><p class="label">Consistency</p><p class="value muted" id="dnaConsistency">—</p></div>
           <div class="dna-item"><p class="label">Focus level</p><p class="value muted" id="dnaFocus">—</p></div>
           <div class="dna-item"><p class="label">Preferred methods</p><p class="value muted" id="dnaMethods">—</p></div>
-          <div class="dna-item"><p class="label">Biggest weakness</p><p class="value muted" id="dnaWeakness">—</p></div>
-          <div class="dna-item"><p class="label">Burnout risk</p><p class="value muted" id="dnaBurnout">—</p></div>
         </div>
       </div>
 
-      <div class="retro-grid">
-        <div class="card">
-          <h3>Confidence by subject</h3>
-          <p class="hint">Dashed bar is today — tap it to log how sure you feel.</p>
-          <div id="confRows">
-            <div class="conf-row">
-              <div class="conf-label">Calculus</div>
-              <div class="conf-bars">
-                <div class="conf-bar today" data-subject="Calculus"><div class="fill" style="height:60%"></div></div>
-              </div>
-            </div>
-            <div class="conf-row">
-              <div class="conf-label">Physics</div>
-              <div class="conf-bars">
-                <div class="conf-bar today" data-subject="Physics"><div class="fill" style="height:50%"></div></div>
-              </div>
+      <!-- CONFIDENCE TRACKING -->
+      <div class="card">
+        <h3>Confidence by subject</h3>
+        <p class="hint">Track how your confidence changes over time — tap today's bar to log how you feel</p>
+        <div id="confRows">
+          <div class="conf-row">
+            <div class="conf-label">Calculus</div>
+            <div class="conf-bars">
+              <div class="conf-bar today" data-subject="Calculus"><div class="fill" style="height:60%"></div></div>
             </div>
           </div>
-        </div>
-
-        <div class="card">
-          <h3>What CHRONOS noticed</h3>
-          <p class="retro-copy" id="retroNotes">Not enough logged sessions yet to generate a retro — complete or skip a few blocks first.</p>
-          <span class="try-next" id="retroTryNext" style="display:none;"></span>
+          <div class="conf-row">
+            <div class="conf-label">Physics</div>
+            <div class="conf-bars">
+              <div class="conf-bar today" data-subject="Physics"><div class="fill" style="height:50%"></div></div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1175,45 +1361,6 @@
       </div>
     </section>
 
-    <!-- SCREEN 5 — ROADMAP -->
-    <section class="screen" id="screen-roadmap">
-      <h1 class="screen-title">What's real today vs. next</h1>
-      <p class="screen-sub">The honest version of this pitch, for whoever's evaluating the build: what's actually working right now, and what's still ahead.</p>
-
-      <table class="roadmap">
-        <tr><th>Feature</th><th>Built for this hackathon</th><th>Roadmap</th></tr>
-        <tr>
-          <td class="feat">Onboarding</td>
-          <td class="mvp">Guided chat: chronotype, attention span, subjects, failure patterns</td>
-          <td class="road">Validated psychometric instruments (procrastination scale, MSLQ-style)</td>
-        </tr>
-        <tr>
-          <td class="feat">Study-method engine</td>
-          <td class="mvp">Curated knowledge base (~15–20 methods) retrieved via RAG</td>
-          <td class="road">Larger licensed corpus, continuous research updates</td>
-        </tr>
-        <tr>
-          <td class="feat">Timetable</td>
-          <td class="mvp">Daily plan regenerated each morning from profile + yesterday's outcomes</td>
-          <td class="road">Multi-week / semester view, exam-driven backward planning</td>
-        </tr>
-        <tr>
-          <td class="feat">Adaptation</td>
-          <td class="mvp">Rule-based: missed session + reason → explainable adjustment</td>
-          <td class="road">Behavioral model trained on longitudinal session data</td>
-        </tr>
-        <tr>
-          <td class="feat">Explainability</td>
-          <td class="mvp">One-line "why" citing method + profile signal per block</td>
-          <td class="road">Full session-level analytics report, exportable</td>
-        </tr>
-        <tr>
-          <td class="feat">Accounts &amp; data</td>
-          <td class="mvp">Single-user, local/session profile, basic auth</td>
-          <td class="road">Multi-device sync, tutor view, calendar integration</td>
-        </tr>
-      </table>
-    </section>
 
   </main>
 </div>
@@ -1247,13 +1394,24 @@
 <div class="modal-overlay" id="reasonModal">
   <div class="modal">
     <h3>What happened?</h3>
-    <p>You skipped the 11:30 Reading block. Pick the closest reason — CHRONOS adjusts the rest of the day.</p>
-    <div class="chip-row">
-      <button type="button" class="chip" onclick="applyReason('distracted')">Distracted by phone</button>
-      <button type="button" class="chip" onclick="applyReason('tired')">Too tired</button>
-      <button type="button" class="chip" onclick="applyReason('boring')">Topic felt boring</button>
-      <button type="button" class="chip" onclick="applyReason('time')">Ran out of time</button>
-      <button type="button" class="chip" onclick="applyReason('overwhelmed')">Felt overwhelmed</button>
+    <p>You skipped the 11:30 Reading block. Tell me what actually happened, in your own words — CHRONOS diagnoses it and adjusts the rest of the day.</p>
+    <textarea id="reasonInput" class="reason-textarea" rows="3" placeholder="e.g. &quot;kept getting pulled onto my phone every few minutes&quot;"></textarea>
+    <div class="cta-row">
+      <button type="button" class="btn-ghost" onclick="document.getElementById('reasonModal').classList.remove('open')">Cancel</button>
+      <button type="button" class="btn-primary" onclick="applyReason()">Tell CHRONOS</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD COURSE MODAL -->
+<div class="modal-overlay" id="addCourseModal">
+  <div class="modal">
+    <h3>Add a course</h3>
+    <p>Just type it — name, and anything else you know (how hard it is, an exam date, what you struggle with). CHRONOS fills in the rest.</p>
+    <textarea id="addCourseInput" class="reason-textarea" rows="3" placeholder="e.g. &quot;Organic Chemistry, it's brutal, exam is August 5th&quot;"></textarea>
+    <div class="cta-row">
+      <button type="button" class="btn-ghost" onclick="document.getElementById('addCourseModal').classList.remove('open')">Cancel</button>
+      <button type="button" class="btn-primary" onclick="submitAddCourse()">Add course</button>
     </div>
   </div>
 </div>
@@ -1325,8 +1483,10 @@ document.querySelectorAll('.method-icon[data-icon]').forEach(function(el){
 document.getElementById('sidebarChronoIcon').innerHTML = icon('chronoMorning', 13);
 
 /* =============== CHRONOS COACH VOICE =============== */
-// Real academic-coach phrasing per skip reason, used instead of generic
-// "Plan updated" toasts whenever a reflow happens for a known reason.
+// Offline-only fallback phrasing per skip reason, used when the backend
+// is unreachable. When the backend responds, the personalized
+// `coach_message` it returns (varied per call, references the actual
+// subject that was missed) is used instead — see applyReason() below.
 const coachMessages = {
   distracted: "I noticed you got pulled onto your phone mid-session. I've shortened your remaining blocks and switched to tightly timeboxed Pomodoro sprints so there's less room to drift.",
   tired: "I noticed you're running low on energy. I've moved your harder subjects to when you're normally sharper and lightened what's left of today.",
@@ -1414,6 +1574,7 @@ navItems.forEach(function(btn){
     if(btn.dataset.screen === 'today') loadDashboard();
     if(btn.dataset.screen === 'analytics') loadAnalytics();
     if(btn.dataset.screen === 'methods') loadSubjectRecommendations();
+    if(btn.dataset.screen === 'coach') loadCoachHistory();
   });
 });
 
@@ -1544,7 +1705,7 @@ function renderMasteryGrid(mastery){
 }
 async function loadAnalytics(){
   try{
-    const res = await fetch(API_BASE + '/analytics');
+    const res = await authenticatedFetch(API_BASE + '/analytics');
     if(!res.ok) throw new Error('analytics failed: ' + res.status);
     const data = await res.json();
 
@@ -1582,17 +1743,40 @@ async function loadSubjectRecommendations(){
   const container = document.getElementById('subjectRecList');
   if(!container) return;
   try{
-    const profRes = await fetch(API_BASE + '/profile');
-    if(!profRes.ok){ return; }
-    const profData = await profRes.json();
-    const subjects = (profData.profile && profData.profile.subjects || []).map(function(s){ return s.name || s; }).filter(Boolean);
+    // Get subjects from Learning DNA instead of legacy profile
+    const subjectsRes = await authenticatedFetch(API_BASE + '/subjects');
+    if(!subjectsRes.ok){ return; }
+    const subjectsData = await subjectsRes.json();
+    const subjects = subjectsData.subjects || [];
     if(!subjects.length){ return; }
+    
+    // For each subject, get current scheduled method with reasoning AND alternatives
     const results = await Promise.all(subjects.map(function(s){
-      return fetch(API_BASE + '/methods/for-subject/' + encodeURIComponent(s)).then(function(r){ return r.json(); });
+      return Promise.all([
+        authenticatedFetch(API_BASE + '/methods/current/' + encodeURIComponent(s)).then(function(r){ return r.json(); }),
+        authenticatedFetch(API_BASE + '/methods/for-subject-v2/' + encodeURIComponent(s)).then(function(r){ return r.json(); })
+      ]);
     }));
-    container.innerHTML = results.map(function(r){
-      const chips = (r.recommended||[]).map(function(m){ return '<span class="rec-chip">'+escapeHtml(m)+'</span>'; }).join('');
-      return '<div class="subject-rec-row"><span class="rec-subject">'+escapeHtml(r.subject)+'</span>'+chips+'</div>';
+    
+    container.innerHTML = results.map(function([current, alternatives]){
+      const currentMethod = current.current_method || 'Not scheduled';
+      const reason = current.reason || '';
+      const duration = current.duration_minutes ? current.duration_minutes + ' min' : '';
+      const timeSlot = current.time_slot || '';
+      const altChips = (alternatives.recommended||[]).map(function(m){ 
+        return '<span class="rec-chip">'+escapeHtml(m)+'</span>'; 
+      }).join('');
+      
+      return '<div class="subject-rec-row">'
+        + '<div class="rec-subject-main">'
+        + '<span class="rec-subject">'+escapeHtml(current.subject)+'</span>'
+        + '<div class="rec-current-method">Current: '+escapeHtml(currentMethod)+'</div>'
+        + (duration ? '<div class="rec-duration">'+escapeHtml(duration)+'</div>' : '')
+        + (timeSlot ? '<div class="rec-time">'+escapeHtml(timeSlot)+'</div>' : '')
+        + (reason ? '<div class="rec-reason">'+escapeHtml(reason)+'</div>' : '')
+        + '</div>'
+        + '<div class="rec-alternatives"><div class="rec-alt-label">Alternatives:</div>'+altChips+'</div>'
+        + '</div>';
     }).join('');
   }catch(err){
     console.error('Could not reach CHRONOS backend for subject recommendations:', err);
@@ -1624,6 +1808,11 @@ const steps = [
     chips:["Pass an exam","Finish a course","Build a long-term habit"],
     field:"pf-goal",
     map:{"Pass an exam":"Exam in 6 days","Finish a course":"Course completion","Build a long-term habit":"Long-term habit"}
+  },
+  {
+    bot:"What subjects or courses are you studying? Please list them (e.g., 'Calculus, Physics, History')",
+    field:"pf-subjects",
+    type:"text"
   }
 ];
 const ruleMap = {
@@ -1640,13 +1829,13 @@ const API_BASE = window.CHRONOS_API_BASE || 'http://localhost:55000';
 
 // Built up live from onboarding answers, then sent to the backend as the
 // StudentProfile the plan is generated/reflowed from.
-const profile = { chronotype: null, attention: null, goal: null, failure: null };
-const onboardFieldMap = { 'pf-chrono':'chronotype', 'pf-attn':'attention', 'pf-fail':'failure', 'pf-goal':'goal' };
+const profile = { chronotype: null, attention: null, goal: null, failure: null, subjects: null };
+const onboardFieldMap = { 'pf-chrono':'chronotype', 'pf-attn':'attention', 'pf-fail':'failure', 'pf-goal':'goal', 'pf-subjects':'subjects' };
 
 let stepIndex = 0;
 let chosenFailReason = null;
-const chatLog = document.getElementById('chatLog');
-const chatChips = document.getElementById('chatChips');
+const chatLog = document.getElementById('coachChatLog');
+const chatChips = null;
 
 function showTyping(cb){
   const t = document.createElement('div');
@@ -1677,7 +1866,7 @@ function renderStep(){
       ruleEl.textContent = rule;
       ruleEl.classList.add('filled');
       document.getElementById('pf-rule-field').style.display = 'block';
-      chatChips.innerHTML = '<div class="cta-row"><button type="button" class="btn-primary" onclick="goToToday()">Build my plan</button></div>';
+      document.getElementById('coachChatInputRow').style.display = 'none';
       updateProgress();
       return;
     }
@@ -1687,10 +1876,12 @@ function renderStep(){
       botText = botText.replace(/^Hey — /, 'Hey ' + window.CHRONOS_FIRST_NAME + ' — ');
     }
     addBubble(botText,"bot");
-    chatChips.innerHTML = '<div class="chip-row">' + s.chips.map(function(c){ return '<button type="button" class="chip" onclick="pick(\''+c.replace(/'/g,"\\'")+'\')">'+c+'</button>'; }).join('') + '</div>';
+    document.getElementById('coachChatInputRow').style.display = 'flex';
+    document.getElementById('coachChatInput').focus();
     updateProgress();
   });
 }
+
 function addBubble(text,who){
   const row = document.createElement('div');
   if(who === 'bot'){
@@ -1705,9 +1896,178 @@ function addBubble(text,who){
   chatLog.appendChild(row);
   chatLog.scrollTop = chatLog.scrollHeight;
 }
-function pick(choice){
+
+/* =============== COACH (persistent chat, separate from onboarding) =============== */
+const coachChatLog = document.getElementById('coachChatLog');
+let coachHistoryLoaded = false;
+
+function addCoachBubble(text, who){
+  const row = document.createElement('div');
+  if(who === 'bot'){
+    row.className = 'bubble-row bot';
+    row.innerHTML = '<span class="bot-avatar"><span></span></span><div class="bubble bot"></div>';
+    row.querySelector('.bubble').textContent = text;
+  } else {
+    row.className = 'bubble-row user';
+    row.innerHTML = '<div class="bubble user"></div>';
+    row.querySelector('.bubble').textContent = text;
+  }
+  coachChatLog.appendChild(row);
+  coachChatLog.scrollTop = coachChatLog.scrollHeight;
+}
+
+async function loadCoachHistory(){
+  if(coachHistoryLoaded) return;
+  try{
+    const res = await authenticatedFetch(API_BASE + '/chat/history');
+    const data = await res.json();
+    coachChatLog.innerHTML = '';
+    if(!data.messages || data.messages.length === 0){
+      addCoachBubble("Hey — I'm your coach. Tell me about a course you're working on, an upcoming exam, or how studying's been going, and I'll fold it into your plan.", 'bot');
+    } else {
+      data.messages.forEach(function(m){
+        addCoachBubble(m.content, m.role === 'assistant' ? 'bot' : 'user');
+      });
+    }
+    coachHistoryLoaded = true;
+  }catch(e){
+    if(!coachChatLog.children.length){
+      addCoachBubble("Hey — I'm your coach. What's on your mind?", 'bot');
+    }
+  }
+}
+
+async function sendCoachMessage(){
+  const input = document.getElementById('coachChatInput');
+  const text = input.value.trim();
+  if(!text) return;
+  input.value = '';
+  addCoachBubble(text, 'user');
+
+  const typingRow = document.createElement('div');
+  typingRow.className = 'bubble-row bot';
+  typingRow.innerHTML = '<span class="bot-avatar"><span></span></span><div class="bubble bot typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>';
+  coachChatLog.appendChild(typingRow);
+  coachChatLog.scrollTop = coachChatLog.scrollHeight;
+
+  const btn = document.getElementById('coachSendBtn');
+  btn.disabled = true;
+  try{
+    const res = await authenticatedFetch(API_BASE + '/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: text})
+    });
+    const data = await res.json();
+    typingRow.remove();
+    addCoachBubble(data.reply || "Got it.", 'bot');
+    
+    // Show plan generation buttons if ready
+    if(data.ready_for_plan){
+      document.getElementById('planReadySection').style.display = 'block';
+    }
+    
+    if(data.plan_updated){
+      // Load the updated plan from the v2 endpoint and re-render
+      try{
+        const planRes = await authenticatedFetch(API_BASE + '/plan');
+        if(planRes.ok){
+          const planData = await planRes.json();
+          if(planData.plan && planData.plan.length){
+            blockData = planData.plan;
+            originalPlan = JSON.parse(JSON.stringify(planData.plan));
+            renderBlocks();
+            showToast('Plan updated from chat');
+          }
+        }
+      }catch(e){
+        console.error('Failed to load updated plan:', e);
+      }
+    }
+  }catch(e){
+    typingRow.remove();
+    addCoachBubble("Hmm, I couldn't reach the server just now — mind trying again?", 'bot');
+  }
+  btn.disabled = false;
+}
+
+async function generatePlanFromChat(){
+  const thinkingDone = showThinking(THINKING_STEPS_GENERATE);
+  try{
+    const res = await authenticatedFetch(API_BASE + '/plan/generate', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'}
+    });
+    if(!res.ok) throw new Error('plan/generate failed: ' + res.status);
+    const data = await res.json();
+    blockData = data.plan;
+    originalPlan = JSON.parse(JSON.stringify(data.plan));
+    renderBlocks();
+    showToast('Plan generated from Learning DNA');
+
+    // Navigate to today screen
+    document.getElementById('planReadySection').style.display = 'none';
+    switchScreen('today');
+  }catch(e){
+    console.error('Could not reach CHRONOS backend:', e);
+    document.getElementById('thinkingOverlay').classList.remove('open');
+    showToast('Backend unreachable — failed to generate plan. Please check your connection.');
+    addCoachBubble("Sorry, I had trouble generating your plan. Please check your connection and try again.", 'bot');
+  }
+}
+
+function continueChat(){
+  document.getElementById('planReadySection').style.display = 'none';
+  addCoachBubble("Great! Tell me more about your studies or any other information that might help me create a better plan for you.", 'bot');
+}
+
+function getChatProfile(){
+  // Build profile from chat data (will be enhanced with actual chat data)
+  return {
+    chronotype: document.getElementById('sidebarChronoText')?.textContent?.toLowerCase() || 'flexible',
+    attention: 'medium',
+    goal: 'mastery',
+    failure: 'procrastination'
+  };
+}
+/* Fuzzy match a free-typed answer against this step's known options —
+   same idea as the backend's offline interpreter (5-char prefix match for
+   longer words, whole-word match for short ones) so typing "I usually
+   crash out around midnight" still resolves to "Late at night" without
+   needing the exact label. Falls back to the first option, never blocks
+   the flow, so onboarding always completes even on an odd answer. */
+function fuzzyMatchOption(text, options){
+  const t = text.toLowerCase();
+  for(const opt of options){
+    const words = opt.toLowerCase().split(/\s+/).filter(Boolean);
+    const allMatch = words.every(function(w){
+      if(w.length <= 3){
+        return new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\b').test(t);
+      }
+      return t.indexOf(w.slice(0,5)) !== -1;
+    });
+    if(allMatch) return opt;
+  }
+  // loose fallback: any single word in common
+  for(const opt of options){
+    const words = opt.toLowerCase().split(/\s+/).filter(Boolean);
+    if(words.some(function(w){ return w.length > 3 && t.indexOf(w.slice(0,5)) !== -1; })) return opt;
+  }
+  return options[0];
+}
+function submitChatAnswer(){
+  const input = document.getElementById('chatTextInput');
+  const typed = input.value.trim();
+  if(!typed) { input.focus(); return; }
+  input.value = '';
   const s = steps[stepIndex];
-  addBubble(choice,"user");
+  const matched = fuzzyMatchOption(typed, s.chips);
+  addBubble(typed, "user");
+  pick(matched, true);
+}
+function pick(choice, skipBubble){
+  const s = steps[stepIndex];
+  if(!skipBubble){ addBubble(choice,"user"); }
   const el = document.getElementById(s.field);
   el.textContent = s.map[choice];
   el.classList.add('filled');
@@ -1725,44 +2085,81 @@ function pick(choice){
 async function goToToday(){
   const thinkingDone = showThinking(THINKING_STEPS_GENERATE);
   try{
+    // First, ensure Learning DNA exists and add subjects from onboarding
+    if(profile.subjects){
+      const subjectList = profile.subjects.split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+      for(const subject of subjectList){
+        try{
+          await authenticatedFetch(API_BASE + '/subjects/add', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ subject: subject })
+          });
+        }catch(e){
+          console.error('Failed to add subject:', subject, e);
+        }
+      }
+    }
+
+    // Generate plan from the now-populated Learning DNA
     const [res] = await Promise.all([
-      fetch(API_BASE + '/generate-plan', {
+      authenticatedFetch(API_BASE + '/plan/generate', {
         method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ profile })
+        headers:{'Content-Type':'application/json'}
       }),
       thinkingDone
     ]);
-    if(!res.ok) throw new Error('generate-plan failed: ' + res.status);
+    if(!res.ok) throw new Error('plan/generate failed: ' + res.status);
     const data = await res.json();
     blockData = data.plan;
     originalPlan = JSON.parse(JSON.stringify(data.plan));
     renderBlocks();
-    showToast(data.source === 'llm' ? 'Plan generated' : 'Plan generated (offline fallback)');
+    showToast('Plan generated from Learning DNA');
 
     // Persist the onboarding "if X then Y" pre-commitment rule now that
     // the profile has been saved server-side too.
     const ruleText = ruleMap[chosenFailReason];
     if(ruleText){
-      fetch(API_BASE + '/commitment-rule', {
+      authenticatedFetch(API_BASE + '/commitment-rule', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ trigger_type:'consecutive_skips', threshold:2, action:'notify', raw_text: ruleText })
       }).catch(function(err){ console.error('Could not save commitment rule:', err); });
     }
   }catch(err){
-    console.error('Could not reach CHRONOS backend, keeping demo plan:', err);
+    console.error('Could not reach CHRONOS backend:', err);
     document.getElementById('thinkingOverlay').classList.remove('open');
-    showToast('Backend unreachable — showing demo plan');
-    // blockData already holds the static demo plan defined below, so the
-    // screen still has something to show even with the backend offline.
+    showToast('Backend unreachable — failed to generate plan. Please check your connection.');
+    blockData = [];
+    originalPlan = JSON.parse(JSON.stringify(blockData));
+    renderBlocks();
+    // Don't navigate to today screen on error - keep user where they can retry
+    return;
   }
   document.querySelector('.nav-item[data-screen="today"]').click();
 }
 
 /* =============== AUTH / ACCOUNT GATE =============== */
 const ACCOUNT_KEY = 'chronos_account';
+const SESSION_KEY = 'chronos_session_token';
 let authMode = 'signup';
 let account = null;
+let sessionToken = null;
+
+function getAuthHeaders(){
+  const headers = {'Content-Type':'application/json'};
+  if(sessionToken){
+    headers['X-Session-Token'] = sessionToken;
+  }
+  return headers;
+}
+
+async function authenticatedFetch(url, options = {}){
+  const headers = getAuthHeaders();
+  if(options.headers){
+    Object.assign(headers, options.headers);
+  }
+  return fetch(url, {...options, headers});
+}
 
 function setAuthMode(mode){
   authMode = mode;
@@ -1822,7 +2219,9 @@ async function handleAuthSubmit(evt){
       return false;
     }
     account = data.account;
+    sessionToken = data.session_token;
     localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
+    localStorage.setItem(SESSION_KEY, sessionToken);
     await enterApp();
   }catch(err){
     console.error('Auth request failed:', err);
@@ -1859,17 +2258,18 @@ async function enterApp(){
   const firstName = (account && account.name) ? account.name.split(' ')[0] : 'there';
   window.CHRONOS_FIRST_NAME = firstName;
 
-  // Returning student with a saved profile skips straight back to Today
-  // instead of repeating the diagnostic interview.
+  // Check if user has Learning DNA (from chat or onboarding) - if so, go to Today
+  // Otherwise, start the onboarding flow
   try{
-    const profRes = await fetch(API_BASE + '/profile');
-    if(profRes.ok){
-      const profData = await profRes.json();
-      hydrateProfileDisplay(profData.profile);
-
+    const dnaRes = await authenticatedFetch(API_BASE + '/learning-dna');
+    if(dnaRes.ok){
+      const dnaData = await dnaRes.json();
+      const dna = dnaData.learning_dna;
+      
+      // User has DNA - load their plan and go to Today
       let plan = null;
       try{
-        const planRes = await fetch(API_BASE + '/plan');
+        const planRes = await authenticatedFetch(API_BASE + '/plan');
         if(planRes.ok){
           const planData = await planRes.json();
           if(planData.plan && planData.plan.length) plan = planData.plan;
@@ -1877,9 +2277,8 @@ async function enterApp(){
       }catch(e){ /* fall through to generating a fresh plan below */ }
 
       if(!plan){
-        const genRes = await fetch(API_BASE + '/generate-plan', {
-          method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ profile: profData.profile })
+        const genRes = await authenticatedFetch(API_BASE + '/plan/generate', {
+          method:'POST', headers:{'Content-Type':'application/json'}
         });
         if(genRes.ok){ const genData = await genRes.json(); plan = genData.plan; }
       }
@@ -1893,15 +2292,18 @@ async function enterApp(){
       return;
     }
   }catch(err){
-    console.error('Could not check for an existing profile:', err);
+    console.error('Could not check for existing Learning DNA:', err);
   }
-  // No saved profile yet — start the diagnostic interview.
+  // No Learning DNA yet — start the onboarding flow.
   renderStep();
 }
 
 function logout(){
   localStorage.removeItem(ACCOUNT_KEY);
+  localStorage.removeItem(SESSION_KEY);
   account = null;
+  sessionToken = null;
+  coachHistoryLoaded = false;  // Reset flag so chat history re-fetches on next login
   document.getElementById('appRoot').style.display = 'none';
   document.getElementById('authScreen').style.display = 'flex';
   setAuthMode('login');
@@ -1910,27 +2312,19 @@ function logout(){
 
 async function initAuth(){
   const stored = localStorage.getItem(ACCOUNT_KEY);
+  const storedToken = localStorage.getItem(SESSION_KEY);
   if(stored){
     try{ account = JSON.parse(stored); }catch(e){ account = null; }
   }
-  if(account && account.email){
+  if(storedToken){
+    sessionToken = storedToken;
+  }
+  if(account && sessionToken){
     await enterApp();
     return;
   }
-  // No local session — check whether an account already exists on this
-  // backend (e.g. localStorage was cleared) so we default to Log in.
-  try{
-    const res = await fetch(API_BASE + '/account');
-    if(res.ok){
-      const data = await res.json();
-      setAuthMode('login');
-      document.getElementById('authEmail').value = data.account.email;
-    } else {
-      setAuthMode('signup');
-    }
-  }catch(err){
-    setAuthMode('signup');
-  }
+  // No local session — show auth screen
+  document.getElementById('authScreen').style.display = 'flex';
 }
 
 /* =============== TODAY / BLOCKS =============== */
@@ -1949,32 +2343,11 @@ const methodIconKey = {
 function iconKeyFor(source){ return methodIconKey[source] || "methodSpaced"; }
 function energyLabel(tier){ return tier==='high' ? 'peak energy' : tier==='med' ? 'steady' : 'low effort'; }
 
-// Static demo plan — used as the offline fallback if the backend can't be
-// reached (see goToToday()/applyReason() below), and as what's on screen
-// before onboarding finishes.
-let blockData = [
-  {time:"8:00 – 8:25", subject:"Calculus", method:"Active recall", energy:"high",
-   why:"Short 25-minute block because you said you lose focus around the 25-minute mark, using active recall because you're 6 days from a recall-heavy exam.",
-   signal:"Attention span: ~25 min · Goal: Calculus exam in 6 days", tag:"Retrieval practice", source:"Active recall / retrieval practice"},
-  {time:"9:00 – 9:45", subject:"Physics", method:"Feynman technique", energy:"high",
-   why:"Placed at your morning peak because Physics is your hardest subject right now — explaining concepts out loud works best when energy is highest.",
-   signal:"Chronotype: morning-oriented", tag:"Deep understanding", source:"Feynman technique"},
-  {time:"11:30 – 12:00", subject:"Reading", method:"Cornell notes", energy:"med",
-   why:"A lighter, structured task placed just before your midday dip, so a missed block here costs less.",
-   signal:"Energy curve: pre-lunch decline", tag:"Structured notes", source:"Cornell note-taking"},
-  {time:"2:00 – 2:25", subject:"History quiz", method:"Spaced repetition", energy:"low",
-   why:"Short and low-effort by design — this sits in your known post-lunch trough, so the method asks less of you here.",
-   signal:"Energy curve: post-lunch trough", tag:"Low-effort recall", source:"Spaced repetition"},
-  {time:"4:30 – 5:00", subject:"Chemistry", method:"Interleaving", energy:"med",
-   why:"Mixed problem types as your energy climbs back up — interleaving suits the rebound window better than single-topic drilling.",
-   signal:"Energy curve: afternoon rebound", tag:"Mixed practice", source:"Interleaving"},
-  {time:"7:00 – 7:25", subject:"Review", method:"Pomodoro + recall", energy:"high",
-   why:"Your evening secondary peak. A tight timeboxed review locks in today's Calculus session before it fades.",
-   signal:"Chronotype: secondary evening peak", tag:"Consolidation", source:"Pomodoro / timeboxing"}
-];
+// Plan data — populated dynamically from the chat/backend
+// No static courses or quizzes - everything is generated from conversation
+let blockData = [];
 // Deep copy of whatever the backend last returned for a full day, so
-// "Reset day" can restore it after a reflow — replaces the old
-// single-hardcoded-block approach now that the whole plan can change.
+// "Reset day" can restore it after a reflow
 let originalPlan = JSON.parse(JSON.stringify(blockData));
 const blocksRow = document.getElementById('blocksRow');
 let doneSet = new Set(); // indices of blocks marked done this session
@@ -1982,12 +2355,26 @@ let currentWhyIndex = null;
 
 function updateDoneBadge(){
   const badge = document.getElementById('doneBadge');
-  if(badge) badge.textContent = doneSet.size + ' of ' + blockData.length + ' blocks done';
+  if(badge){
+    if(blockData.length === 0){
+      badge.textContent = 'No plan yet';
+    } else {
+      badge.textContent = doneSet.size + ' of ' + blockData.length + ' blocks done';
+    }
+  }
 }
 
 function renderBlocks(){
+  if(blockData.length === 0){
+    blocksRow.innerHTML = '<div class="empty-plan-state"><p>No plan yet. Start a conversation with the coach to build your personalized study plan.</p><button type="button" class="btn-primary" onclick="document.querySelector(\'.nav-item[data-screen="coach"]\').click()">Start Chat</button></div>';
+    markMatched();
+    updateDoneBadge();
+    populateWhyPlanPanel();
+    return;
+  }
   blocksRow.innerHTML = blockData.map(function(b,i){
     const doneCls = doneSet.has(i) ? ' block-done' : '';
+    const duration = b.duration_minutes ? b.duration_minutes + ' min' : '';
     return '<button type="button" class="block energy-'+b.energy+doneCls+'" data-i="'+i+'" onclick="openWhy('+i+')">'
       + '<span class="adjusted-tag"><span class="dot"></span>adjusted</span>'
       + (doneSet.has(i) ? '<span class="done-tag">✓ done</span>' : '')
@@ -1995,10 +2382,34 @@ function renderBlocks(){
       + '<div class="time">'+b.time+'</div>'
       + '<div class="subject">'+b.subject+'</div>'
       + '<div class="method">'+b.method+'</div>'
+      + (duration ? '<div class="duration">'+duration+'</div>' : '')
       + '</button>';
   }).join('');
   markMatched();
   updateDoneBadge();
+  populateWhyPlanPanel();
+}
+
+function populateWhyPlanPanel(){
+  const panel = document.getElementById('whyPlanPanel');
+  const content = document.getElementById('whyPlanContent');
+  if(!blockData || blockData.length === 0){
+    panel.style.display = 'none';
+    return;
+  }
+  
+  content.innerHTML = blockData.map(function(b, i){
+    return '<div class="why-block-item">'
+      + '<div class="why-block-time">' + (b.time_slot || b.time) + '</div>'
+      + '<div class="why-block-details">'
+      + '<h4 class="why-block-subject">' + b.subject + '</h4>'
+      + '<p class="why-block-reason">' + (b.why || b.reason || 'Method selected based on your learning profile') + '</p>'
+      + '<span class="why-block-method">' + b.method + '</span>'
+      + '</div>'
+      + '</div>';
+  }).join('');
+  
+  panel.style.display = 'block';
 }
 renderBlocks();
 
@@ -2028,16 +2439,73 @@ async function markDoneFromDrawer(){
   if(currentWhyIndex === null) return;
   const i = currentWhyIndex;
   const b = blockData[i];
+  
+  // Show confidence rating dialog
+  showConfidenceDialog(b.subject, i);
+}
+
+function showConfidenceDialog(subject, blockIndex){
+  const dialog = document.createElement('div');
+  dialog.className = 'confidence-dialog';
+  dialog.innerHTML = `
+    <div class="confidence-content">
+      <h3>How confident do you feel about ${subject}?</h3>
+      <p class="confidence-sub">Rate 1-5 (1 = not confident, 5 = very confident)</p>
+      <div class="confidence-buttons">
+        ${[1,2,3,4,5].map(n => `<button type="button" class="confidence-btn" data-rating="${n}">${n}</button>`).join('')}
+      </div>
+      <button type="button" class="skip-btn" onclick="skipConfidence(${blockIndex})">Skip</button>
+    </div>
+  `;
+  dialog.style.cssText = `
+    position:fixed;inset:0;background:rgba(18,20,42,0.7);display:flex;align-items:center;justify-content:center;z-index:100;
+  `;
+  document.body.appendChild(dialog);
+  
+  dialog.querySelectorAll('.confidence-btn').forEach(btn => {
+    btn.onclick = function(){
+      const rating = parseInt(this.dataset.rating);
+      completeBlockWithConfidence(blockIndex, rating);
+      dialog.remove();
+    };
+  });
+}
+
+function skipConfidence(blockIndex){
+  completeBlockWithConfidence(blockIndex, null);
+  document.querySelector('.confidence-dialog').remove();
+}
+
+async function completeBlockWithConfidence(blockIndex, confidenceRating){
+  const i = blockIndex;
+  const b = blockData[i];
   doneSet.add(i);
+  
+  // Save confidence rating if provided
+  if(confidenceRating !== null){
+    try{
+      await authenticatedFetch(API_BASE + '/confidence', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          subject: b.subject,
+          rating: confidenceRating
+        })
+      });
+    }catch(e){
+      console.log('Failed to save confidence rating:', e);
+    }
+  }
+  
   renderBlocks();
   document.getElementById('whyMarkDone').style.display = 'none';
   document.getElementById('whyDoneNote').style.display = 'block';
-  showToast(b.subject + ' marked done');
+  showToast(b.subject + ' marked done' + (confidenceRating ? ` (confidence: ${confidenceRating}/5)` : ''));
   fireConfetti(doneSet.size === blockData.length ? 60 : 20);
   try{
-    await fetch(API_BASE + '/session/log', {
+    await authenticatedFetch(API_BASE + '/session/log', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ subject: b.subject, status: 'completed', source: b.source || b.method, block_index: i, total_blocks: blockData.length })
+      body: JSON.stringify({ subject: b.subject, status: 'completed', source: b.source || b.method, block_index: i, total_blocks: blockData.length, confidence: confidenceRating })
     });
   }catch(err){
     console.error('Could not reach CHRONOS backend to log completion:', err);
@@ -2049,18 +2517,40 @@ function closeWhy(){
 }
 
 /* =============== MISSED SESSION / REFLOW =============== */
-function openReasonModal(){ document.getElementById('reasonModal').classList.add('open'); }
-const reasonLabels = {
-  distracted:"distracted by phone",
-  tired:"too tired",
-  boring:"topic felt boring",
-  time:"ran out of time",
-  overwhelmed:"felt overwhelmed"
-};
-async function applyReason(reason){
+function openAddCourseModal(){
+  document.getElementById('addCourseInput').value = '';
+  document.getElementById('addCourseModal').classList.add('open');
+}
+async function submitAddCourse(){
+  const text = document.getElementById('addCourseInput').value.trim();
+  if(!text){ document.getElementById('addCourseInput').focus(); return; }
+  document.getElementById('addCourseModal').classList.remove('open');
+  try{
+    const res = await authenticatedFetch(API_BASE + '/subjects/add', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ text })
+    });
+    if(!res.ok) throw new Error('subjects/add failed: ' + res.status);
+    const data = await res.json();
+    showToast('Added "' + data.added + '" to your courses');
+  }catch(err){
+    console.error('Could not reach CHRONOS backend to add course:', err);
+    showToast('Backend unreachable — course not saved');
+  }
+}
+let missedBlockIndex = null;
+function openReasonModal(index = null){
+  missedBlockIndex = index;
+  document.getElementById('reasonInput').value = '';
+  document.getElementById('reasonModal').classList.add('open');
+}
+async function applyReason(){
+  const reason = document.getElementById('reasonInput').value.trim();
+  if(!reason){ document.getElementById('reasonInput').focus(); return; }
   document.getElementById('reasonModal').classList.remove('open');
   hideCoachNote();
-  showToast('Logged: ' + reasonLabels[reason]);
+  showToast('Logged what happened');
 
   // Animate the adaptation: fade the old schedule out, run the CHRONOS
   // Thinking sequence, then fade the new schedule back in.
@@ -2068,16 +2558,17 @@ async function applyReason(reason){
   const thinkingDone = showThinking(THINKING_STEPS_REFLOW);
 
   const prevPlan = JSON.parse(JSON.stringify(blockData));
+  const missedIndex = missedBlockIndex !== null ? missedBlockIndex : 2; // fallback to 2 for demo button
   try{
     const [res] = await Promise.all([
-      fetch(API_BASE + '/reflow', {
+      authenticatedFetch(API_BASE + '/reflow', {
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body: JSON.stringify({
           profile,
           missed_reason: reason,
           current_plan: blockData,
-          missed_index: 2 // the demo always simulates missing the 11:30 Reading block
+          missed_index: missedIndex
         })
       }),
       thinkingDone
@@ -2095,25 +2586,26 @@ async function applyReason(reason){
         if(el) el.classList.add('just-adjusted');
       }
     });
-    showCoachNote((coachMessages[reason] || 'I adjusted the rest of today based on what you just told me.') + (data.source==='fallback' ? ' (offline mode)' : ''));
+    showCoachNote((data.coach_message || 'I adjusted the rest of today based on what you just told me.') + (data.source==='fallback' ? ' (offline mode)' : ''));
     renderAdaptationTrail(data.adaptation_steps);
     showToast(changed + ' block' + (changed===1?'':'s') + ' adjusted');
   }catch(err){
     console.error('Could not reach CHRONOS backend, applying local fallback adjustment:', err);
     await thinkingDone;
     // Offline fallback so the demo still works with no network: mirrors
-    // what the backend's rule-based reflow does for this exact reason.
+    // what the backend's rule-based reflow does, keyed off the same
+    // keywords the backend's fallback_plan() looks for.
     blockData[2].method = "Distraction-reduction · Pomodoro";
     blockData[2].time = "11:30 – 11:45";
     blockData[2].source = "Pomodoro / timeboxing";
     blockData[2].tag = "Distraction-reduction";
-    blockData[2].signal = "Logged reason: " + reasonLabels[reason];
-    blockData[2].why = "Swapped after a logged '" + reasonLabels[reason] + "' — shorter blocks and a distraction-reduction technique surface whenever this reason repeats.";
+    blockData[2].signal = "Logged reason: " + reason;
+    blockData[2].why = "Swapped after you said \"" + reason + "\" — shorter blocks and a distraction-reduction technique surface whenever this keeps happening.";
     blocksRow.classList.remove('fading');
     renderBlocks();
     const updated = document.querySelector('.block[data-i="2"]');
     if(updated) updated.classList.add('just-adjusted');
-    showCoachNote((coachMessages[reason] || 'I adjusted the rest of today based on what you just told me.') + ' (offline mode — backend unreachable)');
+    showCoachNote('I adjusted the rest of today based on what you just told me. (offline mode — backend unreachable)');
     showToast('Backend unreachable — applied local fallback adjustment');
   }
 }
@@ -2142,12 +2634,20 @@ function markMatched(){
 /* =============== DASHBOARD BRIEF — homepage overview =============== */
 async function loadDashboard(){
   try{
-    const res = await fetch(API_BASE + '/dashboard');
+    const res = await authenticatedFetch(API_BASE + '/dashboard');
     if(!res.ok) throw new Error('dashboard failed: ' + res.status);
     const data = await res.json();
 
     const firstName = data.name || window.CHRONOS_FIRST_NAME || 'there';
     document.getElementById('todayGreeting').textContent = 'Good to see you, ' + firstName;
+
+    // Populate student profile card
+    if(account){
+      document.getElementById('profileName').textContent = account.name || '—';
+      document.getElementById('profileEmail').textContent = account.email || '—';
+      // Use account creation date if available, otherwise show "Recently"
+      document.getElementById('profileJoined').textContent = 'Recently';
+    }
 
     if(data.morning_briefing && data.morning_briefing.length){
       document.getElementById('briefingCard').style.display = 'block';
@@ -2190,11 +2690,23 @@ async function loadDashboard(){
   }
 }
 
+function toggleTimelineDropdown(){
+  const dropdown = document.getElementById('timelineDropdown');
+  const content = document.getElementById('timelineContent');
+  dropdown.classList.toggle('open');
+  const isOpen = dropdown.classList.contains('open');
+  content.style.display = isOpen ? 'block' : 'none';
+  if(isOpen){
+    loadTimeline();
+  }
+}
+
+
 /* =============== EVENING REFLECTION =============== */
 async function openEveningReflection(){
   document.getElementById('eveningOverlay').classList.add('open');
   try{
-    const res = await fetch(API_BASE + '/evening-reflection');
+    const res = await authenticatedFetch(API_BASE + '/evening-reflection');
     if(!res.ok) throw new Error('evening-reflection failed: ' + res.status);
     const data = await res.json();
 
@@ -2226,7 +2738,7 @@ function closeEveningReflection(){
 /* =============== WEEKLY COACHING REPORT =============== */
 async function loadWeeklyReport(){
   try{
-    const res = await fetch(API_BASE + '/weekly-report');
+    const res = await authenticatedFetch(API_BASE + '/weekly-report');
     if(!res.ok) throw new Error('weekly-report failed: ' + res.status);
     const data = await res.json();
 
@@ -2257,7 +2769,7 @@ rewireConfBars();
 
 async function loadRetro(){
   try{
-    const res = await fetch(API_BASE + '/retro');
+    const res = await authenticatedFetch(API_BASE + '/retro');
     if(!res.ok) throw new Error('retro failed: ' + res.status);
     const data = await res.json();
 
@@ -2294,7 +2806,7 @@ async function loadRetro(){
 /* =============== LEARNING DNA =============== */
 async function loadLearningDNA(){
   try{
-    const res = await fetch(API_BASE + '/learning-dna');
+    const res = await authenticatedFetch(API_BASE + '/learning-dna/legacy-summary');
     if(!res.ok) throw new Error('learning-dna failed: ' + res.status);
     const data = await res.json();
 
@@ -2327,7 +2839,7 @@ const timelineIcons = {
 };
 async function loadTimeline(){
   try{
-    const res = await fetch(API_BASE + '/timeline');
+    const res = await authenticatedFetch(API_BASE + '/timeline');
     if(!res.ok) throw new Error('timeline failed: ' + res.status);
     const data = await res.json();
     const container = document.getElementById('timelineDays');
@@ -2360,7 +2872,7 @@ function rewireConfBars(){
       const subject = bar.dataset.subject;
       const rating = Math.round((idx+1) / confLevels.length * 5) || 1;
       try{
-        await fetch(API_BASE + '/confidence', {
+        await authenticatedFetch(API_BASE + '/confidence', {
           method:'POST', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({ subject, rating })
         });

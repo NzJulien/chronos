@@ -120,6 +120,46 @@ def init_db(db_path: str = DB_PATH) -> None:
                 ts TEXT NOT NULL
             )
         """)
+        # --- Learning DNA (redesign): the single evolving profile that
+        # drives plan_engine/method_kb/prediction_engine/dashboard_engine.
+        # Stored as a JSON blob (see learning_dna.LearningDNA.to_dict/
+        # from_dict) — the row itself is just versioned state, not a
+        # normalized schema, since the shape is still evolving fast.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS learning_dna (
+                user_id TEXT PRIMARY KEY,
+                data TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        """)
+        # --- adaptive onboarding conversation state (see onboarding_engine) ---
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS onboarding_state (
+                user_id TEXT PRIMARY KEY,
+                data TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        """)
+        # --- coach chat history (see chat_engine / chat_api). Persisted so
+        # the conversation survives a page refresh — same single-user
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS chat_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL,
+                role TEXT NOT NULL,
+                content TEXT NOT NULL,
+                ts TEXT NOT NULL
+            )
+        """)
+        # --- sessions (persist session tokens across server restarts) ---
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS sessions (
+                session_token TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                account_data TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
         conn.commit()
 
 
@@ -397,3 +437,97 @@ def has_timeline_event_today(event_type: str, message: Optional[str] = None, use
     with _connect() as conn:
         row = conn.execute(query, params).fetchone()
     return row is not None
+
+
+# --------------------------------------------------------------------------
+# Learning DNA
+# --------------------------------------------------------------------------
+def save_learning_dna(data: Dict[str, Any], user_id: str = DEFAULT_USER) -> None:
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO learning_dna (user_id, data, updated_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(user_id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at",
+            (user_id, json.dumps(data), datetime.utcnow().isoformat()),
+        )
+        conn.commit()
+
+
+def get_learning_dna(user_id: str = DEFAULT_USER) -> Optional[Dict[str, Any]]:
+    with _connect() as conn:
+        row = conn.execute("SELECT data FROM learning_dna WHERE user_id=?", (user_id,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+# --------------------------------------------------------------------------
+# Adaptive onboarding conversation state
+# --------------------------------------------------------------------------
+def save_onboarding_state(data: Dict[str, Any], user_id: str = DEFAULT_USER) -> None:
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO onboarding_state (user_id, data, updated_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(user_id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at",
+            (user_id, json.dumps(data), datetime.utcnow().isoformat()),
+        )
+        conn.commit()
+
+
+def get_onboarding_state(user_id: str = DEFAULT_USER) -> Optional[Dict[str, Any]]:
+    with _connect() as conn:
+        row = conn.execute("SELECT data FROM onboarding_state WHERE user_id=?", (user_id,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+# --------------------------------------------------------------------------
+# Coach chat history
+# --------------------------------------------------------------------------
+def add_chat_message(user_id: str, role: str, content: str) -> Dict[str, Any]:
+    ts = datetime.utcnow().isoformat()
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO chat_history (user_id, role, content, ts) VALUES (?, ?, ?, ?)",
+            (user_id, role, content, ts),
+        )
+        conn.commit()
+    return {"role": role, "content": content, "ts": ts}
+
+
+def get_chat_history(user_id: str = DEFAULT_USER, limit: int = 100) -> List[Dict[str, Any]]:
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT role, content, ts FROM chat_history WHERE user_id=? ORDER BY id DESC LIMIT ?",
+            (user_id, limit),
+        ).fetchall()
+    # rows come back newest-first (for the LIMIT to bound the right end of
+    # a long history) — flip back to chronological order for display.
+    return [{"role": r[0], "content": r[1], "ts": r[2]} for r in reversed(rows)]
+
+
+# --------------------------------------------------------------------------
+# Session persistence (persist session tokens across server restarts)
+# --------------------------------------------------------------------------
+def save_session(session_token: str, user_id: str, account_data: Dict[str, Any]) -> None:
+    ts = datetime.utcnow().isoformat()
+    with _connect() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO sessions (session_token, user_id, account_data, created_at) VALUES (?, ?, ?, ?)",
+            (session_token, user_id, json.dumps(account_data), ts),
+        )
+        conn.commit()
+
+
+def get_session(session_token: str) -> Optional[Dict[str, Any]]:
+    with _connect() as conn:
+        row = conn.execute("SELECT user_id, account_data, created_at FROM sessions WHERE session_token=?", (session_token,)).fetchone()
+    if row:
+        return {
+            "user_id": row[0],
+            "account": json.loads(row[1]),
+            "created_at": row[2],
+        }
+    return None
+
+
+def delete_session(session_token: str) -> None:
+    with _connect() as conn:
+        conn.execute("DELETE FROM sessions WHERE session_token=?", (session_token,))
+        conn.commit()
